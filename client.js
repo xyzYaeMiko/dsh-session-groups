@@ -263,6 +263,15 @@ window.__ModuleLoader__.load({
       'settings.intro': '调整侧栏分组的显示方式。',
       'settings.runningLight': '运行状态使用蓝色信号灯',
       'settings.runningLightHint': '默认显示蓝色信号灯；关闭后使用转圈加载图标。',
+      'settings.groupFile': '分组文件',
+      'settings.groupFileHint': '当前浏览器保存的分组数据；打开后可在新标签页查看或另存为 JSON。',
+      'settings.openGroupFile': '打开分组文件',
+      'settings.pluginFiles': '主插件文件',
+      'settings.pluginFilesHint': '仅统计主插件包，不含数据扩展。',
+      'settings.pluginFilesLoading': '正在读取文件大小…',
+      'settings.pluginFilesFailed': '无法读取主插件文件大小。',
+      'settings.pluginFilesTotal': '合计',
+      'settings.fileSizeUnavailable': '—',
       'settings.pricing': '费用估算价格',
       'settings.peak': '高峰',
       'settings.offPeak': '空闲',
@@ -400,7 +409,8 @@ window.__ModuleLoader__.load({
       'session.copyId': '复制 Session ID',
       'session.delete': '删除会话',
       'delete.title': '删除会话',
-      'delete.current': '当前会话不能删除',
+      'delete.current': '打开中的会话不能删除',
+      'delete.currentHint': '请先切换到其他会话，再删除这个会话',
       'delete.warning': '点击「永久删除」后立即执行，且无法恢复。',
       'delete.willDo': '将执行',
       'delete.willRemove': '删除会话日志、投影缓存和工作区引用',
@@ -551,6 +561,15 @@ window.__ModuleLoader__.load({
       'settings.intro': 'Adjust how session groups are displayed in the sidebar.',
       'settings.runningLight': 'Use a blue running light',
       'settings.runningLightHint': 'Blue status light is on by default; turn it off to use the spinning loader.',
+      'settings.groupFile': 'Group file',
+      'settings.groupFileHint': 'Group data saved in this browser; open it in a new tab to inspect or save as JSON.',
+      'settings.openGroupFile': 'Open group file',
+      'settings.pluginFiles': 'Main plugin files',
+      'settings.pluginFilesHint': 'Main plugin package only; the data extension is not included.',
+      'settings.pluginFilesLoading': 'Reading file sizes…',
+      'settings.pluginFilesFailed': 'Could not read main plugin file sizes.',
+      'settings.pluginFilesTotal': 'Total',
+      'settings.fileSizeUnavailable': '—',
       'settings.pricing': 'Cost estimate prices',
       'settings.peak': 'Peak',
       'settings.offPeak': 'Off-peak',
@@ -688,7 +707,8 @@ window.__ModuleLoader__.load({
       'session.copyId': 'Copy Session ID',
       'session.delete': 'Delete session',
       'delete.title': 'Delete session',
-      'delete.current': 'Current session cannot be deleted',
+      'delete.current': 'Opened session cannot be deleted',
+      'delete.currentHint': 'Switch to another session before deleting this one',
       'delete.warning': 'Clicking “Delete permanently” runs immediately and cannot be undone.',
       'delete.willDo': 'Will do',
       'delete.willRemove': 'Delete the session log, projection cache, and workspace references',
@@ -755,6 +775,49 @@ window.__ModuleLoader__.load({
 
 
     /* ── small helpers ─────────────────────────────────────────────── */
+
+    function formatFileSize(bytes) {
+      if (!Number.isFinite(bytes) || bytes < 0) return '—';
+      if (bytes < 1024) return `${Math.round(bytes)} B`;
+      const units = ['KB', 'MB', 'GB'];
+      let value = bytes / 1024;
+      let unit = 0;
+      while (value >= 1024 && unit < units.length - 1) {
+        value /= 1024;
+        unit += 1;
+      }
+      return `${value >= 10 ? value.toFixed(0) : value.toFixed(1)} ${units[unit]}`;
+    }
+
+    function groupFileSnapshot() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : loadPrefs();
+        const text = `${JSON.stringify(parsed, null, 2)}\n`;
+        const bytes = typeof TextEncoder === 'function'
+          ? new TextEncoder().encode(text).length
+          : text.length;
+        return { text, bytes };
+      } catch {
+        return { text: '{\n}\n', bytes: 0 };
+      }
+    }
+
+    function openGroupFile(text) {
+      const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const opened = window.open(url, '_blank');
+      if (!opened) {
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = 'dsh-session-groups.json';
+        anchor.rel = 'noopener';
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+      }
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
 
     function interpolate(text, params) {
       if (!params) return text;
@@ -950,6 +1013,20 @@ window.__ModuleLoader__.load({
         /* fall back to the boot-time token; the Host may predate /config */
       }
       return injected && typeof injected.token === 'string' ? injected : null;
+    }
+
+    async function fetchPluginFileSizes() {
+      const auth = await resolveBridgeAuth();
+      if (!auth) throw new Error('Host bridge unavailable');
+      const response = await fetch(`${auth.path}/files`, {
+        cache: 'no-store',
+        headers: { [BRIDGE_TOKEN_HEADER]: auth.token },
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok || !Array.isArray(data.files)) {
+        throw new Error(data?.error || 'file sizes unavailable');
+      }
+      return data;
     }
 
     async function requestSessionDelete(payload) {
@@ -2631,6 +2708,19 @@ window.__ModuleLoader__.load({
       .dsg-switch:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
       .dsg-switchThumb{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--dsw-alias-bg-layer-1);box-shadow:0 1px 2px rgb(0 0 0 / .18);transition:transform .15s ease}
       .dsg-switch[aria-checked=true] .dsg-switchThumb{transform:translateX(16px)}
+      .dsg-settingsFileAction{display:flex;align-items:center;gap:10px;flex:none;padding-top:1px}
+      .dsg-settingsFileButton{height:28px;padding:0 11px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:26px;cursor:pointer;white-space:nowrap}
+      .dsg-settingsFileButton:hover{background:var(--dsw-alias-interactive-bg-hover)}
+      .dsg-settingsFileButton:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+      .dsg-settingsFileSize{min-width:58px;color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:18px;text-align:right;font-variant-numeric:tabular-nums}
+      .dsg-settingsFileList{display:flex;flex-direction:column;width:100%;max-width:520px;margin-top:9px;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;overflow:hidden;background:var(--dsw-alias-bg-layer-2)}
+      .dsg-settingsFileRow{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:29px;padding:0 10px;border-top:1px solid var(--dsw-alias-border-l1)}
+      .dsg-settingsFileRow:first-child{border-top:none}
+      .dsg-settingsFileRow.total{border-top:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1)}
+      .dsg-settingsFileName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:18px}
+      .dsg-settingsFileBytes{flex:none;color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:18px;font-variant-numeric:tabular-nums}
+      .dsg-settingsFileEmpty{padding:9px 10px;color:var(--dsw-alias-label-tertiary);font-size:11.5px;line-height:18px}
+      .dsg-settingsFileEmpty.error{color:var(--dsw-alias-state-error-primary)}
       .dsg-settingsPage .dsg-stateSpinner{color:var(--dsw-alias-label-tertiary)}
       .dsg-priceModes{display:flex;gap:3px;width:fit-content;margin-top:9px;padding:2px;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;background:var(--dsw-alias-bg-layer-2)}
       .dsg-priceMode{height:23px;padding:0 9px;border:none;border-radius:4px;background:transparent;color:var(--dsw-alias-label-tertiary);font:inherit;font-size:10.5px;line-height:23px;cursor:pointer;white-space:nowrap}
@@ -2674,14 +2764,14 @@ window.__ModuleLoader__.load({
 
     /* ── shared small components ──────────────────────────────────── */
 
-    function MenuItem({ icon: menuIcon, label, danger, shortcut, checked, disabled, onClick }) {
+    function MenuItem({ icon: menuIcon, label, title: menuTitle, danger, shortcut, checked, disabled, onClick }) {
       return h(
         'button',
         {
           type: 'button',
           role: 'menuitem',
           className: 'dsg-menuItem' + (danger ? ' danger' : '') + (disabled ? ' disabled' : ''),
-          title: label,
+          title: menuTitle ?? label,
           disabled: disabled === true,
           onClick,
         },
@@ -2799,20 +2889,16 @@ window.__ModuleLoader__.load({
         const keyDown = (event) => {
           if (event.key === 'Escape') onClose();
         };
-        const closeOnScroll = (event) => {
-          const target = event.target;
-          if (target && typeof target.closest === 'function' && target.closest('.dsg-titleText')) return;
-          onClose();
+        const context = (event) => {
+          if (!event.defaultPrevented) onClose();
         };
         document.addEventListener('pointerdown', close, true);
+        document.addEventListener('contextmenu', context, true);
         document.addEventListener('keydown', keyDown, true);
-        window.addEventListener('scroll', closeOnScroll, true);
-        window.addEventListener('resize', onClose);
         return () => {
           document.removeEventListener('pointerdown', close, true);
+          document.removeEventListener('contextmenu', context, true);
           document.removeEventListener('keydown', keyDown, true);
-          window.removeEventListener('scroll', closeOnScroll, true);
-          window.removeEventListener('resize', onClose);
         };
       }, [onClose]);
 
@@ -3114,10 +3200,49 @@ window.__ModuleLoader__.load({
     function SessionGroupsSettings(props) {
       const tr = typeof props.t === 'function' ? props.t : translate;
       const [runningLight, setRunningLight] = React.useState(() => loadPrefs().runningLight === true);
+      const [groupFile, setGroupFile] = React.useState(() => groupFileSnapshot());
+      const [pluginFiles, setPluginFiles] = React.useState({
+        status: 'loading',
+        files: [],
+        totalBytes: 0,
+        error: '',
+      });
       React.useEffect(() => {
         const sync = () => setRunningLight(loadPrefs().runningLight === true);
         window.addEventListener(BRIDGE_EVENT, sync);
         return () => window.removeEventListener(BRIDGE_EVENT, sync);
+      }, []);
+      React.useEffect(() => {
+        const sync = () => setGroupFile(groupFileSnapshot());
+        window.addEventListener(BRIDGE_EVENT, sync);
+        window.addEventListener('storage', sync);
+        return () => {
+          window.removeEventListener(BRIDGE_EVENT, sync);
+          window.removeEventListener('storage', sync);
+        };
+      }, []);
+      React.useEffect(() => {
+        let cancelled = false;
+        fetchPluginFileSizes()
+          .then((data) => {
+            if (cancelled) return;
+            setPluginFiles({
+              status: 'ready',
+              files: data.files,
+              totalBytes: Number(data.totalBytes) || 0,
+              error: '',
+            });
+          })
+          .catch((error) => {
+            if (cancelled) return;
+            setPluginFiles({
+              status: 'error',
+              files: [],
+              totalBytes: 0,
+              error: error instanceof Error ? error.message : String(error),
+            });
+          });
+        return () => { cancelled = true; };
       }, []);
       const toggleRunningLight = () => {
         const next = !runningLight;
@@ -3155,6 +3280,66 @@ window.__ModuleLoader__.load({
               onClick: toggleRunningLight,
             },
             h('span', { className: 'dsg-switchThumb', 'aria-hidden': 'true' }),
+          ),
+        ),
+        h(
+          'div',
+          { className: 'dsg-settingsRow' },
+          h(
+            'div',
+            { className: 'dsg-settingsMain' },
+            h('div', { className: 'dsg-settingsLabel' }, tr('settings.groupFile')),
+            h('div', { className: 'dsg-settingsHint' }, tr('settings.groupFileHint')),
+          ),
+          h(
+            'div',
+            { className: 'dsg-settingsFileAction' },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsg-settingsFileButton',
+                onClick: () => openGroupFile(groupFile.text),
+              },
+              tr('settings.openGroupFile'),
+            ),
+            h(
+              'span',
+              { className: 'dsg-settingsFileSize', title: tr('settings.groupFile') },
+              formatFileSize(groupFile.bytes),
+            ),
+          ),
+        ),
+        h(
+          'div',
+          { className: 'dsg-settingsRow' },
+          h(
+            'div',
+            { className: 'dsg-settingsMain' },
+            h('div', { className: 'dsg-settingsLabel' }, tr('settings.pluginFiles')),
+            h('div', { className: 'dsg-settingsHint' }, tr('settings.pluginFilesHint')),
+            h(
+              'div',
+              { className: 'dsg-settingsFileList' },
+              pluginFiles.status === 'loading'
+                ? h('div', { className: 'dsg-settingsFileEmpty' }, tr('settings.pluginFilesLoading'))
+                : pluginFiles.status === 'error'
+                  ? h('div', { className: 'dsg-settingsFileEmpty error' }, tr('settings.pluginFilesFailed'))
+                  : [
+                      ...pluginFiles.files.map((file) => h(
+                        'div',
+                        { className: 'dsg-settingsFileRow', key: file.name },
+                        h('span', { className: 'dsg-settingsFileName' }, file.name),
+                        h('span', { className: 'dsg-settingsFileBytes' }, formatFileSize(file.bytes)),
+                      )),
+                      h(
+                        'div',
+                        { className: 'dsg-settingsFileRow total', key: '__total' },
+                        h('span', { className: 'dsg-settingsFileName' }, tr('settings.pluginFilesTotal')),
+                        h('span', { className: 'dsg-settingsFileBytes' }, formatFileSize(pluginFiles.totalBytes)),
+                      ),
+                    ],
+            ),
           ),
         ),
       );
@@ -4328,6 +4513,22 @@ window.__ModuleLoader__.load({
         return null;
       }, [list]);
 
+      const moveSessionToGroup = (previous, workspaceId, groupId, sessionId) => {
+        const groups = previous.groups?.[workspaceId];
+        if (!Array.isArray(groups) || !groups.some((group) => group.id === groupId)) return previous;
+        const removed = removeSessionFromGroups(previous, workspaceId, sessionId);
+        return insertIntoGroup(removed, workspaceId, groupId, sessionId, null, 'end');
+      };
+
+      const reusableBlankFor = (workspace) => (list.ids ?? []).find((id) => {
+        const row = list.byId?.[id];
+        return row
+          && row.blank === true
+          && (row.cwd === undefined || row.cwd === workspace.path)
+          && (workspace.sessionIds ?? []).includes(id)
+          && !archivedSessionIds.has(id);
+      }) ?? null;
+
       const activeWorkspaceRef = React.useRef(null);
       React.useEffect(() => {
         if (prefs.workspaceTree !== true || prefs.flatList === true) {
@@ -4496,20 +4697,20 @@ window.__ModuleLoader__.load({
         if (!pending) return;
         const workspace = workspaces.find((item) => item.workspaceId === pending.workspaceId);
         if (!workspace) return;
-        const sessionId = (workspace.sessionIds ?? []).find((id) => !pending.known.has(id));
-        const sessionRow = sessionId ? list.byId?.[sessionId] : undefined;
-        if (!sessionId || !sessionRow || sessionRow.blank !== true) return;
-        if ((sessionRow.retainedBy?.mainView ?? 0) <= 0) return;
+        const candidates = (workspace.sessionIds ?? [])
+          .map((id) => ({ id, row: list.byId?.[id] }))
+          .filter(({ row }) => row?.blank === true && (row.retainedBy?.mainView ?? 0) > 0);
+        const current = candidates.find(({ id }) => id === currentSessionId);
+        const target = (current && !pending.knownRetained.has(current.id) ? current : null)
+          ?? candidates.find(({ id }) => !pending.known.has(id))
+          ?? candidates.find(({ id }) => !pending.knownRetained.has(id));
+        if (!target) return;
+        const sessionId = target.id;
         pendingGroupSessionRef.current = null;
-        setPrefs((previous) => {
-          const groups = previous.groups?.[pending.workspaceId];
-          if (!Array.isArray(groups) || !groups.some((group) => group.id === pending.groupId)) {
-            return previous;
-          }
-          return insertIntoGroup(previous, pending.workspaceId, pending.groupId, sessionId, null, 'end');
-        });
+        if (pending.preassignedId === sessionId) return;
+        setPrefs((previous) => moveSessionToGroup(previous, pending.workspaceId, pending.groupId, sessionId));
         notify(tr('notice.sessionCreated'));
-      }, [workspaces, list, notify, tr]);
+      }, [workspaces, list, currentSessionId, notify, tr]);
 
       const query = searchOpen ? searchText.trim().toLowerCase() : '';
       const workspaceTitle = (workspace) => workspace.title || workspace.path || tr('untitled');
@@ -6329,13 +6530,17 @@ window.__ModuleLoader__.load({
       };
 
       const handleNewSessionInGroup = (workspaceId, groupId) => {
-        if (pendingGroupSessionRef.current) return;
         const workspace = workspaces.find((item) => item.workspaceId === workspaceId);
+        if (!workspace) return;
         const known = new Set([
           ...(list.ids ?? []),
-          ...((workspace?.sessionIds) ?? []),
+          ...((workspace.sessionIds) ?? []),
         ]);
-        const pending = { workspaceId, groupId, known };
+        const knownRetained = new Set(
+          (workspace.sessionIds ?? []).filter((id) => (list.byId?.[id]?.retainedBy?.mainView ?? 0) > 0),
+        );
+        const reusable = reusableBlankFor(workspace);
+        const pending = { workspaceId, groupId, known, knownRetained, preassignedId: reusable };
         pendingGroupSessionRef.current = pending;
         window.setTimeout(() => {
           if (pendingGroupSessionRef.current === pending) pendingGroupSessionRef.current = null;
@@ -6343,8 +6548,12 @@ window.__ModuleLoader__.load({
         try {
           startSession(workspaceId);
         } catch (error) {
-          pendingGroupSessionRef.current = null;
+          if (pendingGroupSessionRef.current === pending) pendingGroupSessionRef.current = null;
           notify(tr('notice.newSessionFailed', { reason: errorMessage(error) }));
+          return;
+        }
+        if (reusable) {
+          setPrefs((previous) => moveSessionToGroup(previous, workspaceId, groupId, reusable));
         }
       };
 
@@ -7410,6 +7619,7 @@ window.__ModuleLoader__.load({
           h(MenuItem, {
             icon: h(IconTrash),
             label: menu.sessionId === currentSessionId ? tr('delete.current') : tr('session.delete'),
+            title: menu.sessionId === currentSessionId ? tr('delete.currentHint') : undefined,
             danger: true,
             disabled: menu.sessionId === currentSessionId,
             onClick: () => openDeleteDialog(menu.sessionId, menu.workspaceId),

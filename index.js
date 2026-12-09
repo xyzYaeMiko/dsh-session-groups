@@ -12,7 +12,8 @@ import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readFile, readdir, rm, stat as statPath, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join, sep } from 'node:path';
+import { dirname, join, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const name = 'session-groups';
 
@@ -27,6 +28,8 @@ export const inject = ['webServer'];
 const BRIDGE_PATH = '/dsh-session-groups-bridge';
 const BRIDGE_TOKEN_HEADER = 'x-dsh-session-groups-token';
 const MAX_BODY_BYTES = 512 * 1024;
+const PLUGIN_DIR = dirname(fileURLToPath(import.meta.url));
+const PLUGIN_FILE_NAMES = ['client.js', 'index.js', 'package.json', 'cordis.patch.yml', 'locale/zh.json', 'locale/en.json'];
 const SNAPSHOT_TIMEOUT_MS = 12000;
 const APPLY_TIMEOUT_MS = 20000;
 
@@ -276,6 +279,349 @@ async function removeDirWithRetry(dir, root) {
   return false;
 }
 
+function deletionError(code, message, details = {}) {
+  const error = new Error(message);
+  error.code = code;
+  error.details = details;
+  return error;
+}
+
+async function collectSessionHeaders(sessions, persistence) {
+  const headers = new Map();
+  try {
+    const snapshots = await withTimeout(persistence.list(), 5000, '会话持久化列表读取超时');
+    for (const snapshot of snapshots) {
+      if (snapshot?.header?.id) headers.set(snapshot.header.id, snapshot.header);
+    }
+  } catch {
+    /* persistence is optional for the live half */
+  }
+  try {
+    for (const live of sessions.list()) {
+      if (live?.header?.id) headers.set(live.header.id, { ...live.header, live: true });
+    }
+  } catch {
+    /* live registry may not expose list on an old build */
+  }
+  return headers;
+}
+
+function subagentDescendants(rootId, headers) {
+  const children = new Map();
+  for (const header of headers.values()) {
+    if (header.origin !== 'subagent' || typeof header.parentSession !== 'string') continue;
+    const list = children.get(header.parentSession) ?? [];
+    list.push(header.id);
+    children.set(header.parentSession, list);
+  }
+  const result = [];
+  const visiting = new Set();
+  const walk = (parentId) => {
+    if (visiting.has(parentId)) return;
+    visiting.add(parentId);
+    for (const childId of children.get(parentId) ?? []) {
+      if (childId === rootId) continue;
+      walk(childId);
+      result.push(childId);
+    }
+    visiting.delete(parentId);
+  };
+  walk(rootId);
+  return [...new Set(result)];
+}
+
+function withTimeout(promise, ms, message) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(deletionError('timeout', message)), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+async function collectChildIds(subagents, rootId) {
+  if (!subagents || typeof subagents.listChildren !== 'function') return null;
+  const children = [];
+  const seen = new Set();
+  let failed = false;
+  const walk = async (parentId) => {
+    let entries;
+    try {
+      entries = await withTimeout(subagents.listChildren(parentId), 3000, '子代理目录读取超时');
+    } catch {
+      failed = true;
+      return;
+    }
+    for (const entry of Array.isArray(entries) ? entries : []) {
+      const id = typeof entry?.id === 'string' ? entry.id : '';
+      if (!id || seen.has(id) || id === rootId) continue;
+      seen.add(id);
+      await walk(id);
+      children.push(id);
+    }
+  };
+  await walk(rootId);
+  return failed ? null : children;
+}
+
+function deletionCapabilities(sessions, registry, persistence) {
+  const entryDetach = (id) => {
+    const entry = sessions?.store?.get?.(id);
+    return Boolean(entry && typeof entry.detach === 'function');
+  };
+  return {
+    liveStore: Boolean(sessions?.get && sessions?.list && sessions?.store?.get),
+    entryDetach: typeof sessions?.store?.get === 'function',
+    flush: typeof sessions?.flush === 'function',
+    headerStat: typeof persistence?.stat === 'function' && typeof persistence?.list === 'function',
+    workspace: Boolean(
+      registry
+      && typeof registry.list === 'function'
+      && typeof registry.archiveSession === 'function'
+      && typeof registry.unarchiveSession === 'function'
+      && typeof registry.unpinSession === 'function',
+    ),
+    entityDetach: Boolean(registry && typeof registry.list === 'function'),
+    entryDetachProbe: entryDetach,
+  };
+}
+
+function deletionSafety({ sessions, registry, persistence, subagents, capabilities, header, children, running, options }) {
+  const checks = [];
+  const add = (key, ok) => checks.push({ key, ok: ok === true });
+  add('sessions', capabilities.liveStore);
+  add('persistence', capabilities.headerStat);
+  add('workspace', capabilities.workspace);
+  add('target', Boolean(header));
+  const liveIds = [ ...children, ...(header ? [header.id ?? ''] : []), ...running ];
+  const uniqueLiveIds = [...new Set(liveIds.filter((id) => typeof id === 'string' && id))];
+  let entryDetach = true;
+  for (const id of uniqueLiveIds) {
+    if (sessions.get?.(id) === undefined) continue;
+    const entry = sessions.store?.get?.(id);
+    if (!entry || typeof entry.detach !== 'function') entryDetach = false;
+  }
+  add('entryDetach', entryDetach);
+  let entityDetach = true;
+  try {
+    for (const entity of registry.list?.() ?? []) {
+      if (entity.sessionIds?.some((id) => id === options.sessionId || children.includes(id))
+        && typeof entity.detachSession !== 'function') entityDetach = false;
+    }
+  } catch {
+    entityDetach = false;
+  }
+  add('entityDetach', entityDetach);
+  add('subagentCatalog', Boolean(subagents?.listChildren) || capabilities.headerStat);
+  add('current', !options.currentSessionId || options.currentSessionId !== options.sessionId);
+  return {
+    ok: checks.every((check) => check.ok),
+    checks,
+  };
+}
+
+async function readDeleteTarget(sessions, persistence, sessionId) {
+  let header;
+  const live = sessions?.get?.(sessionId);
+  if (live?.header) header = { ...live.header, live: true };
+  if (!header && persistence?.stat) {
+    const snapshot = await persistence.stat(sessionId);
+    if (snapshot?.header) header = snapshot.header;
+  }
+  if (!header) throw deletionError('session_not_found', `会话不存在：${sessionId}`);
+  return header;
+}
+
+async function removeProjectionCache(home, sessionId, warnings) {
+  const shard = join(home, 'storages', 'session_projcache', 'sessions', `${sessionId}.json`);
+  try {
+    if (existsSync(shard)) await rm(shard, { force: true });
+  } catch (error) {
+    warnings.push(`projection shard: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const tablePath = join(home, 'storages', 'session_projcache.json');
+  try {
+    if (!existsSync(tablePath)) return;
+    const parsed = JSON.parse(await readFile(tablePath, 'utf8'));
+    const table = parsed?.tables?.sessions;
+    if (table && Object.prototype.hasOwnProperty.call(table, sessionId)) {
+      delete table[sessionId];
+      await writeFile(tablePath, JSON.stringify(parsed, null, 1), 'utf8');
+    }
+  } catch (error) {
+    warnings.push(`projection table: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+async function deleteSessionTree({ sessions, registry, persistence, subagents }, sessionId, options = {}) {
+  const capabilities = deletionCapabilities(sessions, registry, persistence);
+  if (!capabilities.liveStore || !capabilities.headerStat || !capabilities.workspace || !capabilities.entryDetach) {
+    throw deletionError('unsupported', '当前 DSH 版本缺少安全删除所需的内部接口');
+  }
+  const header = await readDeleteTarget(sessions, persistence, sessionId);
+  let children = await collectChildIds(subagents, sessionId);
+  const knownSubagents = Number(options.knownSubagents) || 0;
+  if (children === null || (children.length === 0 && knownSubagents > 0)) {
+    const allHeaders = await collectSessionHeaders(sessions, persistence);
+    const fromHeaders = subagentDescendants(sessionId, allHeaders);
+    if (fromHeaders.length > 0) children = fromHeaders;
+  }
+  if (children === null) children = [];
+  const headers = new Map([[sessionId, header]]);
+  for (const childId of children) {
+    try {
+      headers.set(childId, await readDeleteTarget(sessions, persistence, childId));
+    } catch {
+      /* a child header may already be gone; directory scan still handles it */
+    }
+  }
+  const running = [sessionId, ...children].filter((id) => sessions.get(id) !== undefined);
+  const safety = deletionSafety({
+    sessions,
+    registry,
+    persistence,
+    subagents,
+    capabilities,
+    header: { ...header, id: sessionId },
+    children,
+    running,
+    options: { ...options, sessionId },
+  });
+  if (options.confirm !== true) {
+    return {
+      ok: true,
+      confirmed: false,
+      sessionId,
+      title: typeof options.title === 'string' ? options.title : undefined,
+      running,
+      children,
+      capabilities,
+      safety,
+    };
+  }
+  if (!safety.ok) {
+    throw deletionError('safety_failed', '删除安全检测未通过，已取消操作', { safety });
+  }
+  for (const id of [sessionId, ...children]) {
+    if (sessions.get(id) !== undefined) {
+      const entry = sessions.store?.get?.(id);
+      if (!entry || typeof entry.detach !== 'function') {
+        throw deletionError('unsupported', `当前 DSH 版本无法从 Session Store 摘除 ${id}`);
+      }
+    }
+  }
+  for (const entity of registry.list()) {
+    if (entity.sessionIds?.some((id) => id === sessionId || children.includes(id))
+      && typeof entity.detachSession !== 'function') {
+      throw deletionError('unsupported', '当前 DSH 版本缺少工作区会话摘除接口');
+    }
+  }
+  if (children.length > 0 && options.cascadeSubagents !== true) {
+    throw deletionError('children_present', '该会话包含子代理会话，需要显式确认级联删除', {
+      children: children.length,
+      childIds: children,
+    });
+  }
+  if (running.length > 0 && options.stopRunning !== true) {
+    throw deletionError('running', '会话或子代理仍在运行，需要显式确认停止', {
+      running,
+    });
+  }
+
+  const home = resolveDshHome();
+  const sessionsRoot = join(home, 'sessions');
+  const order = [...children, sessionId];
+  const warnings = [];
+  const removedDirs = [];
+  const detached = [];
+  const stopped = [];
+
+  // Stop/archive and flush every target before deleting any bytes. Children go
+  // first so a failing child cannot leave a deleted parent with a live child.
+  for (const id of order) {
+    try {
+      await registry.archiveSession(id, { stopActivity: true });
+      stopped.push(id);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (!/unknown session|not found/i.test(message)) warnings.push(`stop ${id}: ${message}`);
+    }
+    try { await registry.unarchiveSession(id); } catch { /* already unarchived */ }
+    try { await registry.unpinSession(id); } catch { /* already unpinned */ }
+    const live = sessions.get(id);
+    if (live) {
+      try { await sessions.flush?.(live); } catch (error) { warnings.push(`flush ${id}: ${error instanceof Error ? error.message : String(error)}`); }
+      try {
+        const entry = sessions.store.get(id);
+        if (entry && typeof entry.detach === 'function') {
+          entry.detach();
+          detached.push(id);
+        }
+      } catch (error) {
+        warnings.push(`detach ${id}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    try {
+      for (const entity of registry.list()) {
+        if (Array.isArray(entity.sessionIds) && entity.sessionIds.includes(id)) {
+          await entity.detachSession(id);
+        }
+      }
+    } catch (error) {
+      warnings.push(`workspace detach ${id}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  // Delete child artifacts first. If a child cannot be removed, keep the parent
+  // on disk rather than deleting the parent while leaving an orphan child.
+  let childFailure = false;
+  for (const id of children) {
+    const childHeader = headers.get(id) ?? {};
+    for (const dir of await candidateSessionDirs(sessionsRoot, childHeader.cwd, id)) {
+      try {
+        const removed = await removeDirWithRetry(dir, sessionsRoot);
+        if (removed) removedDirs.push(dir);
+        else { childFailure = true; warnings.push(`rm ${dir}: still present`); }
+      } catch (error) {
+        childFailure = true;
+        warnings.push(`rm ${dir}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    await removeProjectionCache(home, id, warnings);
+  }
+  if (childFailure) {
+    throw deletionError('child_delete_failed', '部分子代理会话未能删除，父会话已保留', { warnings, removedDirs });
+  }
+
+  const parentDirs = await candidateSessionDirs(sessionsRoot, header.cwd, sessionId);
+  for (const dir of parentDirs) {
+    try {
+      const removed = await removeDirWithRetry(dir, sessionsRoot);
+      if (removed) removedDirs.push(dir);
+      else warnings.push(`rm ${dir}: still present`);
+    } catch (error) {
+      warnings.push(`rm ${dir}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  const remaining = parentDirs.filter((dir) => existsSync(dir));
+  if (remaining.length > 0) {
+    throw deletionError('file_delete_failed', '会话目录仍被占用，未能完全删除', { remaining, warnings });
+  }
+  await removeProjectionCache(home, sessionId, warnings);
+
+  return {
+    ok: true,
+    confirmed: true,
+    sessionId,
+    children,
+    removedDirs,
+    warnings,
+    stopped,
+    detached,
+  };
+}
+
 const DEEPSEEK_UTC_OFFSET_MS = 8 * 60 * 60 * 1000;
 
 export function apply(ctx) {
@@ -384,6 +730,29 @@ export function apply(ctx) {
       const suppliedToken = Array.isArray(token) ? token[0] : token;
       if (suppliedToken !== bridgeToken) {
         sendJson(res, 403, { ok: false, error: 'forbidden' });
+        return;
+      }
+
+      if (url.pathname === `${BRIDGE_PATH}/files`) {
+        if (req.method !== 'GET') {
+          sendJson(res, 405, { ok: false, error: 'method not allowed' });
+          return;
+        }
+        const files = [];
+        for (const name of PLUGIN_FILE_NAMES) {
+          try {
+            const info = await statPath(join(PLUGIN_DIR, name));
+            if (info.isFile()) files.push({ name, bytes: info.size });
+          } catch {
+            /* optional file */
+          }
+        }
+        sendJson(res, 200, {
+          ok: true,
+          plugin: 'dsh-session-groups',
+          files,
+          totalBytes: files.reduce((sum, file) => sum + file.bytes, 0),
+        });
         return;
       }
 
