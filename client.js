@@ -101,6 +101,7 @@ window.__ModuleLoader__.load({
     const BRIDGE_GLOBAL = '__DSH_SESSION_GROUPS_BRIDGE__';
     const BRIDGE_EVENT = 'dsh-session-groups:prefs';
     const ARCHIVE_EVENT = 'dsh-session-groups:archive-followup';
+    const JUMP_EVENT = 'dsh-session-groups:jump-current';
     const BRIDGE_TOKEN_HEADER = 'x-dsh-session-groups-token';
     const BRIDGE_PATH = '/dsh-session-groups-bridge';
     const LIVE_DATA_TTL_MS = 15000;
@@ -163,6 +164,7 @@ window.__ModuleLoader__.load({
       'section.title': '工作区',
       'section.loading': '正在加载工作区…',
       'section.empty': '还没有工作区',
+      'section.sessionCount': '{n} 个会话',
       'section.emptySearch': '没有匹配的会话',
       'addWorkspace': '添加工作区',
       'addWorkspace.dialogTitle': '添加工作区',
@@ -209,12 +211,19 @@ window.__ModuleLoader__.load({
       'search.open': '搜索会话',
       'search.placeholder': '搜索会话',
       'search.clear': '清除搜索',
+      'search.searching': '正在搜索…',
+      'search.unarchive': '取消归档',
+      'notice.archivedNotOpenable': '已归档的会话不能直接打开，请先取消归档。',
       'newSession': '新会话',
       'newSession.aria': '在「{name}」中新建会话',
       'workspace.expand': '展开工作区',
       'workspace.collapse': '收起工作区',
       'workspace.menu': '工作区操作',
       'workspace.hideArchived': '隐藏已归档',
+      'workspace.allArchived': '全部对话（显示已归档）',
+      'workspace.onlyArchived': '仅显示已归档',
+      'section.emptyArchived': '暂无已归档会话',
+      'section.viewOthers': '查看其他会话',
       'workspace.sortByTime': '按时间顺序排列',
       'workspace.rename': '重命名工作区',
       'workspace.delete': '删除工作区',
@@ -227,6 +236,7 @@ window.__ModuleLoader__.load({
       'view.options': '视图选项',
       'view.grouped': '分组视图',
       'view.official': '原版视图',
+      'view.jumpCurrent': '跳转到当前会话',
       'view.expandAllGroups': '展开所有分组',
       'view.collapseAllGroups': '折叠所有分组',
       'view.expandAllWorkspaces': '展开所有工作区',
@@ -247,6 +257,7 @@ window.__ModuleLoader__.load({
       'group.aria': '分组：{name}',
       'group.count': '{n}个会话',
       'group.menu': '分组操作',
+      'group.submenu': '分组',
       'group.newSession': '在分组中新建会话',
       'group.rename': '重命名分组',
       'group.color': '分组颜色',
@@ -263,6 +274,8 @@ window.__ModuleLoader__.load({
       'settings.intro': '调整侧栏分组的显示方式。',
       'settings.runningLight': '运行状态使用蓝色信号灯',
       'settings.runningLightHint': '默认显示蓝色信号灯；关闭后使用转圈加载图标。',
+      'settings.groupBorder': '折叠分组显示边框',
+      'settings.groupBorderHint': '折叠组内含当前打开会话时显示边框；默认开启。',
       'settings.groupFile': '分组文件',
       'settings.groupFileHint': '当前浏览器保存的分组数据；打开后可在新标签页查看或另存为 JSON。',
       'settings.openGroupFile': '打开分组文件',
@@ -387,6 +400,7 @@ window.__ModuleLoader__.load({
       'session.rename': '重命名',
       'session.newGroup': '新建分组',
       'session.removeFromGroup': '从分组中移出',
+      'session.moveToGroupLabel': '移动到分组',
       'session.moveToGroup': '移入「{name}」',
       'session.archive': '归档会话',
       'session.archived': '已归档',
@@ -461,6 +475,7 @@ window.__ModuleLoader__.load({
       'section.title': 'Workspaces',
       'section.loading': 'Loading workspaces…',
       'section.empty': 'No workspaces yet',
+      'section.sessionCount': '{n} sessions',
       'section.emptySearch': 'No matching sessions',
       'addWorkspace': 'Add workspace',
       'addWorkspace.dialogTitle': 'Add workspace',
@@ -507,12 +522,19 @@ window.__ModuleLoader__.load({
       'search.open': 'Search sessions',
       'search.placeholder': 'Search sessions',
       'search.clear': 'Clear search',
+      'search.searching': 'Searching…',
+      'search.unarchive': 'Unarchive',
+      'notice.archivedNotOpenable': 'Archived sessions cannot be opened directly. Unarchive it first.',
       'newSession': 'New session',
       'newSession.aria': 'New session in {name}',
       'workspace.expand': 'Expand workspace',
       'workspace.collapse': 'Collapse workspace',
       'workspace.menu': 'Workspace actions',
       'workspace.hideArchived': 'Hide archived',
+      'workspace.allArchived': 'All conversations (show archived)',
+      'workspace.onlyArchived': 'Only archived',
+      'section.emptyArchived': 'No archived sessions yet',
+      'section.viewOthers': 'View other sessions',
       'workspace.sortByTime': 'Sort by time',
       'workspace.rename': 'Rename workspace',
       'workspace.delete': 'Delete workspace',
@@ -525,6 +547,7 @@ window.__ModuleLoader__.load({
       'view.options': 'View options',
       'view.grouped': 'Grouped view',
       'view.official': 'Original view',
+      'view.jumpCurrent': 'Jump to current session',
       'view.expandAllGroups': 'Expand all groups',
       'view.collapseAllGroups': 'Collapse all groups',
       'view.expandAllWorkspaces': 'Expand all workspaces',
@@ -545,6 +568,7 @@ window.__ModuleLoader__.load({
       'group.aria': 'Group: {name}',
       'group.count': '{n} sessions',
       'group.menu': 'Group actions',
+      'group.submenu': 'Group',
       'group.newSession': 'New session in group',
       'group.rename': 'Rename group',
       'group.color': 'Group color',
@@ -561,6 +585,8 @@ window.__ModuleLoader__.load({
       'settings.intro': 'Adjust how session groups are displayed in the sidebar.',
       'settings.runningLight': 'Use a blue running light',
       'settings.runningLightHint': 'Blue status light is on by default; turn it off to use the spinning loader.',
+      'settings.groupBorder': 'Show a border for collapsed groups',
+      'settings.groupBorderHint': 'Show a border when a collapsed group contains the currently open session; on by default.',
       'settings.groupFile': 'Group file',
       'settings.groupFileHint': 'Group data saved in this browser; open it in a new tab to inspect or save as JSON.',
       'settings.openGroupFile': 'Open group file',
@@ -685,6 +711,7 @@ window.__ModuleLoader__.load({
       'session.rename': 'Rename',
       'session.newGroup': 'New group',
       'session.removeFromGroup': 'Remove from group',
+      'session.moveToGroupLabel': 'Move to group',
       'session.moveToGroup': 'Move into “{name}”',
       'session.archive': 'Archive session',
       'session.archived': 'Archived',
@@ -832,7 +859,7 @@ window.__ModuleLoader__.load({
     }
 
     function loadPrefs() {
-      const empty = { groups: {}, collapsedWorkspaces: {}, manualOrders: {}, topOrders: {}, childOrders: {}, groupOrders: {}, hideArchived: true, workspaceTree: false, flatList: false, runningLight: true, pricing: defaultDeepSeekPricing() };
+      const empty = { groups: {}, collapsedWorkspaces: {}, manualOrders: {}, topOrders: {}, childOrders: {}, groupOrders: {}, archiveFilter: 'hide', groupSelectionBorder: true, hideArchived: true, workspaceTree: false, flatList: false, runningLight: true, pricing: defaultDeepSeekPricing() };
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (!raw) {
@@ -965,6 +992,10 @@ window.__ModuleLoader__.load({
           topOrders,
           childOrders,
           groupOrders,
+          groupSelectionBorder: parsed.groupSelectionBorder !== false,
+          archiveFilter: ['hide', 'all', 'only'].includes(parsed.archiveFilter)
+            ? parsed.archiveFilter
+            : (parsed.hideArchived === false ? 'all' : 'hide'),
           hideArchived: parsed.hideArchived !== false,
           workspaceTree: parsed.workspaceTree === true && parsed.flatList !== true,
           flatList: parsed.flatList === true,
@@ -991,6 +1022,16 @@ window.__ModuleLoader__.load({
     function setRunningLightPreference(enabled) {
       const prefs = loadPrefs();
       savePrefs({ ...prefs, runningLight: enabled === true });
+      try {
+        window.dispatchEvent(new Event(BRIDGE_EVENT));
+      } catch {
+        /* the view refreshes on next mount if the event is unavailable */
+      }
+    }
+
+    function setGroupSelectionBorderPreference(enabled) {
+      const prefs = loadPrefs();
+      savePrefs({ ...prefs, groupSelectionBorder: enabled !== false });
       try {
         window.dispatchEvent(new Event(BRIDGE_EVENT));
       } catch {
@@ -1320,7 +1361,30 @@ window.__ModuleLoader__.load({
       const grouped = React.useSyncExternalStore(modeStore.subscribe, modeStore.getSnapshot);
       const tr = typeof t === 'function' ? t : translate;
       const label = grouped ? tr('view.official') : tr('view.grouped');
-      const css = '.dsg-viewToggle{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}.dsg-viewToggle:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}.dsg-viewToggle[aria-pressed=true]{color:var(--dsw-alias-state-business-primary)}';
+      const css = '.dsg-viewToggle{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;border-radius:var(--dsw-radius-sm,6px);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}.dsg-viewToggle:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}.dsg-viewToggle[aria-pressed=true]{color:var(--dsw-alias-state-business-primary)}.dsg-viewToggle:disabled{opacity:.4;cursor:default}@keyframes dsg-switch-in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}.dsg-switch-enter{animation:dsg-switch-in 200ms var(--ds-ease-in-out,ease) both}@media (prefers-reduced-motion:reduce){.dsg-switch-enter{animation:none}}';
+      const animateSwitch = (next) => {
+        const apply = () => {
+          if (typeof document === 'undefined') return false;
+          const header = document.querySelector('[data-sidebar-workspace-header]');
+          const root = next
+            ? document.querySelector('.dsg-root')
+            : (header && header.parentElement ? header.parentElement : null);
+          if (!root) return false;
+          root.classList.add('dsg-switch-enter');
+          window.setTimeout(() => root.classList.remove('dsg-switch-enter'), 260);
+          return true;
+        };
+        modeStore.set(next);
+        if (typeof window === 'undefined') return;
+        window.requestAnimationFrame(() => {
+          if (!apply()) {
+            let attempts = 0;
+            const timer = window.setInterval(() => {
+              if (apply() || ++attempts > 20) window.clearInterval(timer);
+            }, 16);
+          }
+        });
+      };
       return h(
         React.Fragment,
         null,
@@ -1333,9 +1397,49 @@ window.__ModuleLoader__.load({
             title: label,
             'aria-label': label,
             'aria-pressed': grouped,
-            onClick: () => modeStore.set(!grouped),
+            onClick: () => animateSwitch(!grouped),
           },
           h(IconGroup, { width: wide ? 16 : 18, height: wide ? 16 : 18 }),
+        ),
+      );
+    }
+
+    function JumpToCurrentSession(props) {
+      const { wide, t, modeStore, useSessions } = props;
+      const grouped = React.useSyncExternalStore(
+        modeStore && typeof modeStore.subscribe === 'function' ? modeStore.subscribe : () => () => {},
+        modeStore && typeof modeStore.getSnapshot === 'function' ? modeStore.getSnapshot : () => false,
+      );
+      const list = typeof useSessions === 'function' ? useSessions((state) => state) : null;
+      const currentSessionId = React.useMemo(() => {
+        for (const id of list?.ids ?? []) {
+          const row = list.byId?.[id];
+          if (row && (row.retainedBy?.mainView ?? 0) > 0) return id;
+        }
+        return null;
+      }, [list]);
+      const tr = typeof t === 'function' ? t : translate;
+      if (!grouped) return null;
+      const label = tr('view.jumpCurrent');
+      const css = '.dsg-viewToggle{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;border-radius:var(--dsw-radius-sm,6px);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}.dsg-viewToggle:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}.dsg-viewToggle:disabled{opacity:.4;cursor:default}.dsg-viewToggle:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}';
+      return h(
+        React.Fragment,
+        null,
+        h('style', { key: 'style' }, css),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'dsg-viewToggle' + (wide ? ' wide' : ''),
+            title: label,
+            'aria-label': label,
+            disabled: currentSessionId === null,
+            onClick: () => {
+              if (currentSessionId === null) return;
+              window.dispatchEvent(new CustomEvent(JUMP_EVENT));
+            },
+          },
+          h(IconJumpCurrent, { width: wide ? 16 : 18, height: wide ? 16 : 18 }),
         ),
       );
     }
@@ -2246,11 +2350,10 @@ window.__ModuleLoader__.load({
       h('path', { key: 'b', d: 'M10.2991 10.3933L14.7783 14.8725', stroke: 'currentColor' }),
     ], props);
     const IconSliders = (props) => officialIcon([
-      h('path', { key: 'a', d: 'M2.3 5h5.85M12.05 5h1.65' }),
-      h('circle', { key: 'b', cx: '9.95', cy: '5', r: '1.45' }),
-      h('path', { key: 'c', d: 'M2.3 11h1.65M7.85 11h5.85' }),
-      h('circle', { key: 'd', cx: '5.75', cy: '11', r: '1.45' }),
-    ], { strokeLinecap: 'round', ...(props ?? {}) });
+      h('path', { key: 'a', d: 'M1.5 5H8.5M11.5 5H14.5M1.5 11H4.5M7.5 11H14.5' }),
+      h('circle', { key: 'b', cx: '10', cy: '5', r: '1.5' }),
+      h('circle', { key: 'c', cx: '6', cy: '11', r: '1.5' }),
+    ], props);
     const IconWorkspaceAdd = (props) => officialIcon([
       h('path', { key: 'a', d: 'M5.54492 2.06738C5.91034 2.06754 6.26318 2.20149 6.53711 2.44336L7.94043 3.68164V4.7998C7.71462 4.74105 7.50367 4.63139 7.32617 4.47461L5.87598 3.19238C5.78477 3.11185 5.66658 3.06754 5.54492 3.06738H2.94922C2.67322 3.06738 2.44946 3.29145 2.44922 3.56738V12.4326C2.44927 12.7087 2.67311 12.9326 2.94922 12.9326H12.9326C13.2086 12.9325 13.4326 12.7086 13.4326 12.4326V8.53613H14.4326V12.4326C14.4326 13.2609 13.7609 13.9325 12.9326 13.9326H2.94922C2.12083 13.9326 1.44927 13.261 1.44922 12.4326V3.56738C1.44946 2.73916 2.12094 2.06738 2.94922 2.06738H5.54492Z', fill: 'currentColor', stroke: 'none' }),
       h('path', { key: 'b', d: 'M9.75977 4.50208H14.5509', stroke: 'currentColor' }),
@@ -2431,6 +2534,11 @@ window.__ModuleLoader__.load({
       h('path', { key: 'a', d: 'M8 8.25C9.51878 8.25 10.75 7.01878 10.75 5.5C10.75 3.98122 9.51878 2.75 8 2.75C6.48122 2.75 5.25 3.98122 5.25 5.5C5.25 7.01878 6.48122 8.25 8 8.25Z', stroke: 'currentColor' }),
       h('path', { key: 'b', d: 'M2.5 14.5C2.5 11.5 5.25 10.25 8 10.25C10.75 10.25 13.5 11.5 13.5 14.5', stroke: 'currentColor' }),
     ], props);
+    const IconJumpCurrent = (props) => officialIcon([
+      h('circle', { key: 'a', cx: '8', cy: '8', r: '4.5' }),
+      h('path', { key: 'b', d: 'M8 1.5V3.8M8 12.2V14.5M1.5 8H3.8M12.2 8H14.5' }),
+      h('circle', { key: 'c', cx: '8', cy: '8', r: '1.15', fill: 'currentColor', stroke: 'none' }),
+    ], props);
     const IconClock = (props) => officialIcon([
       h('circle', { key: 'c', cx: '8', cy: '8', r: '5.5', fill: 'none', stroke: 'currentColor' }),
       h('path', { key: 'h', d: 'M8 4.75V8l2.2 1.35' }),
@@ -2442,15 +2550,29 @@ window.__ModuleLoader__.load({
     const CSS = `
       .dsg-toast{position:fixed;transform:translateX(-50%);z-index:80;max-width:min(320px,calc(100vw - 32px));box-sizing:border-box;padding:8px 12px;border-radius:8px;background:var(--dsw-alias-bg-elevated);color:var(--dsw-alias-label-primary);border:1px solid var(--dsw-alias-border-l2);box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:12px;line-height:18px;text-align:center;pointer-events:none}
       .dsg-root{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;gap:2px;color:var(--dsw-alias-label-primary);font-size:14px}
-      .dsg-header{display:flex;align-items:center;gap:2px;flex:none;height:36px;padding:0 2px 0 8px;color:var(--dsw-alias-label-tertiary)}
-      .dsg-title{flex:1;min-width:0;font-size:14px;font-weight:400;line-height:20px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .dsg-iconBtn{width:28px;height:28px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
-      .dsg-iconBtn:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
-      .dsg-iconBtn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
-      .dsg-searchRow{display:flex;align-items:center;gap:4px;flex:none;height:36px;padding:0 2px 0 8px;margin-bottom:2px}
-      .dsg-searchInput{flex:1;min-width:0;height:28px;box-sizing:border-box;padding:0 9px;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;outline:none}
-      .dsg-searchInput:focus{border-color:var(--dsw-alias-brand-primary)}
+      .dsg-header{display:flex;align-items:center;justify-content:flex-end;gap:4px;flex:none;height:36px;padding-left:var(--dsh-sidebar-row-padding,8px);margin-right:-4px;margin-bottom:var(--workspace-toolbar-gap,2px);padding-right:1px;box-sizing:border-box;border-radius:var(--dsw-radius-md);overflow:hidden;color:var(--dsw-alias-label-tertiary)}
+      .dsg-header:has(.dsg-searchExpanded){margin-right:0;padding-inline:calc(var(--dsh-sidebar-paint-inset,0px) + 1px);gap:0}
+      .dsg-title{position:relative;left:-1px;flex:none;max-width:45%;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:inherit;font-weight:400;line-height:20px;letter-spacing:.01em}
+      .dsg-titleHidden{max-width:0;margin-right:-4px;opacity:0;transform:translateX(-4px);visibility:hidden;pointer-events:none}
+      .dsg-searchSlot{flex:1;max-width:28px;min-width:0;display:flex;align-items:center;margin-left:auto;padding-left:0;box-sizing:border-box}
+      .dsg-searchSlotExpanded{max-width:100%}
+      .dsg-search{flex:none;display:flex;align-items:center;gap:0;width:100%;height:28px;margin:0;padding:0;box-sizing:border-box;border:none;border-radius:var(--dsw-radius-sm);background:transparent;cursor:text;color:var(--dsw-alias-label-secondary);overflow:hidden}
+      .dsg-searchExpanded{width:100%;height:32px;margin-inline:0;padding:0 4px 0 0;border:.5px solid var(--dsw-alias-border-l4);border-radius:var(--dsw-radius-md);background:transparent;color:var(--dsw-alias-label-tertiary)}
+      .dsg-searchButton{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:none;border-radius:var(--dsw-radius-sm);padding:0;background:transparent;cursor:pointer;color:inherit}
+      .dsg-searchExpanded .dsg-searchButton{width:28px;height:32px}
+      .dsg-searchButton:hover{background:var(--dsw-alias-interactive-bg-hover)}
+      .dsg-searchExpanded .dsg-searchButton:hover{background:transparent}
+      .dsg-searchInput{flex:1;width:0;min-width:0;border:none;outline:none;background:transparent;opacity:0;pointer-events:none;font-size:13px;line-height:18px;color:var(--dsw-alias-label-primary);font-family:inherit}
+      .dsg-searchExpanded .dsg-searchInput{margin-left:-2px;opacity:1;pointer-events:auto}
       .dsg-searchInput::placeholder{color:var(--dsw-alias-label-tertiary)}
+      .dsg-clearButton{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:none;border-radius:var(--dsw-radius-sm);padding:0;background:transparent;cursor:pointer;color:var(--dsw-alias-label-secondary)}
+      .dsg-clearButton:hover{background:var(--dsw-alias-interactive-bg-hover)}
+      .dsg-headerActions{flex:none;display:flex;align-items:center;gap:4px;max-width:60px;opacity:1;overflow:hidden;visibility:visible}
+      .dsg-headerActionsHidden{max-width:0;opacity:0;transform:translateX(4px);visibility:hidden;pointer-events:none}
+      .dsg-iconBtn{width:28px;height:28px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
+      .dsg-iconBtn:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+      .dsg-iconBtn:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
+      .dsg-searchButton:focus-visible,.dsg-clearButton:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
       .dsg-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:1px 2px 14px;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin;scrollbar-color:var(--dsw-alias-scrollbar-bg-l2) transparent;animation:dsg-wide-in 200ms var(--ds-ease-in-out, ease-in-out)}
       @keyframes dsg-wide-in{from{opacity:0}}
       @media (prefers-reduced-motion:reduce){.dsg-scroll{animation:none}}
@@ -2478,7 +2600,9 @@ window.__ModuleLoader__.load({
       .dsg-group{display:flex;flex-direction:column;gap:1px;margin:2px 2px 0 calc(24px + var(--dsg-ws-indent,0px))}
       .dsg-groupHeader{display:flex;align-items:center;gap:6px;height:30px;box-sizing:border-box;padding:0 5px 0 6px;border-radius:7px;cursor:pointer;flex:none;color:var(--dsw-alias-label-primary);background:color-mix(in srgb, var(--dsg-group-color) 11%, transparent)}
       .dsg-groupHeader:hover{background:color-mix(in srgb, var(--dsg-group-color) 18%, transparent)}
-      .dsg-groupHeader.selected{box-shadow:inset 0 0 0 1.5px var(--dsg-group-color)}
+      .dsg-root.dsg-groupBorderOn .dsg-groupHeader.selected[aria-expanded="false"]{box-shadow:inset 0 0 0 1.5px var(--dsg-group-color)}
+      .dsg-groupHeader.selected .dsg-groupChevron{color:var(--dsw-alias-state-business-primary)}
+      .dsg-groupHeader.selected .dsg-groupChevron svg path{fill:none;stroke-width:2.6}
       .dsg-groupHeader:focus-visible{outline:2px solid var(--dsg-group-color);outline-offset:-2px}
       .dsg-groupDrop{outline:1.5px dashed var(--dsw-alias-state-business-primary);outline-offset:-1px;background:color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, transparent)!important}
       .dsg-groupHeader.dsg-groupDragging{opacity:.65}
@@ -2531,6 +2655,10 @@ window.__ModuleLoader__.load({
       .dsg-sessionRow{display:flex;align-items:center;gap:7px;height:30px;box-sizing:border-box;padding:0 5px 0 8px;border-radius:7px;cursor:pointer;flex:none;position:relative;min-width:0;color:var(--dsw-alias-label-primary)}
       .dsg-sessionRow:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .dsg-sessionRow.active{background:var(--dsw-alias-interactive-bg-hover)}
+
+      @keyframes dsg-jump-flash{0%,100%{box-shadow:inset 0 0 0 1.5px transparent}12%,20%,36%,44%,60%,68%{box-shadow:inset 0 0 0 1.5px var(--dsw-alias-state-business-primary)}24%,48%,72%{box-shadow:inset 0 0 0 1.5px transparent}}
+      .dsg-sessionRow.dsg-jumpFlash{animation:dsg-jump-flash 1.2s var(--ds-ease-in-out,ease)}
+      @media (prefers-reduced-motion:reduce){.dsg-sessionRow.dsg-jumpFlash{animation:none}}
       .dsg-sessionRow:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
       .dsg-sessionRow.dsg-dropBefore::before,.dsg-sessionRow.dsg-dropAfter::after{content:"";z-index:1;background:linear-gradient(55deg,transparent calc(50% - 1px),var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)) 0 0/5px 7px no-repeat,linear-gradient(125deg,transparent calc(50% - 1px),var(--dsw-alias-state-business-primary) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)) 0 5px/5px 7px no-repeat,linear-gradient(var(--dsw-alias-state-business-primary) 0 0) 4px 5px/calc(100% - 4px) 2px no-repeat;pointer-events:none;height:12px;position:absolute;left:0;right:4px}
       .dsg-sessionRow.dsg-dropBefore::before{top:-7px}
@@ -2585,6 +2713,17 @@ window.__ModuleLoader__.load({
       .dsg-flatList>.dsg-sessionRow{margin:0 2px 0 24px;padding-left:10px}
       .dsg-empty{padding:26px 16px;text-align:center;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px;display:flex;flex-direction:column;align-items:center;gap:10px}
       .dsg-emptyAction{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;cursor:pointer}
+
+      .dsg-searchResults{display:flex;flex-direction:column;gap:2px;padding:2px 0 8px}
+      .dsg-searchResult{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:8px 10px;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-primary);text-align:left;cursor:pointer;font:inherit}
+      .dsg-searchResult:hover{background:var(--dsw-alias-interactive-bg-hover)}
+      .dsg-searchResultHead{display:flex;align-items:center;gap:8px;min-width:0}
+      .dsg-searchResultTitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:19px}
+      .dsg-searchResultMeta{display:flex;align-items:center;gap:6px;min-width:0;color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:16px}
+      .dsg-searchResultSnippet{color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .dsg-searchResultRestore{flex:none;height:22px;padding:0 7px;border:1px solid var(--dsw-alias-border-l1);border-radius:5px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;cursor:pointer}
+      .dsg-searchResultRestore:hover{background:var(--dsw-alias-interactive-bg-hover)}
+      .dsg-searchEmpty{padding:16px 12px;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px}
       .dsg-emptyAction:hover{background:var(--dsw-alias-interactive-bg-hover)}
       .dsg-viewToggle{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:none;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
       .dsg-viewToggle:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
@@ -3200,6 +3339,7 @@ window.__ModuleLoader__.load({
     function SessionGroupsSettings(props) {
       const tr = typeof props.t === 'function' ? props.t : translate;
       const [runningLight, setRunningLight] = React.useState(() => loadPrefs().runningLight === true);
+      const [groupBorder, setGroupBorder] = React.useState(() => loadPrefs().groupSelectionBorder !== false);
       const [groupFile, setGroupFile] = React.useState(() => groupFileSnapshot());
       const [pluginFiles, setPluginFiles] = React.useState({
         status: 'loading',
@@ -3208,7 +3348,11 @@ window.__ModuleLoader__.load({
         error: '',
       });
       React.useEffect(() => {
-        const sync = () => setRunningLight(loadPrefs().runningLight === true);
+        const sync = () => {
+          const prefs = loadPrefs();
+          setRunningLight(prefs.runningLight === true);
+          setGroupBorder(prefs.groupSelectionBorder !== false);
+        };
         window.addEventListener(BRIDGE_EVENT, sync);
         return () => window.removeEventListener(BRIDGE_EVENT, sync);
       }, []);
@@ -3249,6 +3393,11 @@ window.__ModuleLoader__.load({
         setRunningLight(next);
         setRunningLightPreference(next);
       };
+      const toggleGroupBorder = () => {
+        const next = !groupBorder;
+        setGroupBorder(next);
+        setGroupSelectionBorderPreference(next);
+      };
       const label = tr('settings.runningLight');
       return h(
         'div',
@@ -3278,6 +3427,28 @@ window.__ModuleLoader__.load({
               'aria-checked': runningLight,
               'aria-label': label,
               onClick: toggleRunningLight,
+            },
+            h('span', { className: 'dsg-switchThumb', 'aria-hidden': 'true' }),
+          ),
+        ),
+        h(
+          'div',
+          { className: 'dsg-settingsRow' },
+          h(
+            'div',
+            { className: 'dsg-settingsMain' },
+            h('div', { className: 'dsg-settingsLabel' }, tr('settings.groupBorder')),
+            h('div', { className: 'dsg-settingsHint' }, tr('settings.groupBorderHint')),
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              role: 'switch',
+              className: 'dsg-switch',
+              'aria-checked': groupBorder,
+              'aria-label': tr('settings.groupBorder'),
+              onClick: toggleGroupBorder,
             },
             h('span', { className: 'dsg-switchThumb', 'aria-hidden': 'true' }),
           ),
@@ -3350,6 +3521,7 @@ window.__ModuleLoader__.load({
         sessionId,
         title,
         blank,
+        jumpFlash,
         menuOpen,
         scheduleTasks,
         timeText,
@@ -3377,6 +3549,9 @@ window.__ModuleLoader__.load({
         onHoverStart,
         onHoverEnd,
         renderSlot,
+        contextMenu,
+        menuTarget,
+        renderFactorySlot,
         onDragStart,
         onDragOver,
         onDrop,
@@ -3397,6 +3572,17 @@ window.__ModuleLoader__.load({
           blockDragRef.current = false;
         }, 260);
       };
+      const rowKeyDown = (event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onOpen(sessionId);
+        }
+      };
+      const menuTriggerProps = contextMenu
+        ? contextMenu.getTriggerProps(menuTarget, { onKeyDown: rowKeyDown })
+        : { onKeyDown: rowKeyDown };
+
       const classes = ['dsg-sessionRow'];
       if (active) classes.push('active');
       if (dragging) classes.push('dragging');
@@ -3404,6 +3590,7 @@ window.__ModuleLoader__.load({
       if (dropPos === 'after') classes.push('dsg-dropAfter');
       if (dropGroup) classes.push('dsg-dropGroup');
       if (showStatus) classes.push('hasStatus');
+      if (jumpFlash) classes.push('dsg-jumpFlash');
       if (archived) classes.push('archived');
       if (subagentCount > 0) classes.push('hasSubagents');
       if (subagentCount > 0 && subagentsExpanded) classes.push('subagents-open');
@@ -3422,23 +3609,7 @@ window.__ModuleLoader__.load({
           onMouseLeave: () => onHoverEnd?.(),
           onPointerEnter: marquee.enter,
           onPointerLeave: () => { if (menuOpen !== true) marquee.leave(); },
-          onContextMenu: (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            onMenu(event, sessionId);
-          },
-          onKeyDown: (event) => {
-            if (event.target !== event.currentTarget) return;
-            if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-              event.preventDefault();
-              onMenu(event, sessionId);
-              return;
-            }
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault();
-              onOpen(sessionId);
-            }
-          },
+          ...menuTriggerProps,
           onDragStart: (event) => {
             if (blockDragRef.current) {
               event.preventDefault();
@@ -3490,17 +3661,8 @@ window.__ModuleLoader__.load({
                   status.label,
                 )),
               )
-            : Array.isArray(scheduleTasks) && scheduleTasks.length > 0
-              ? h(
-                  'span',
-                  {
-                    className: 'dsg-leadingSlot dsg-scheduleClock',
-                    title: tr('schedule.mark', { count: scheduleTasks.length }),
-                    'aria-label': tr('schedule.mark', { count: scheduleTasks.length }),
-                    onClick: (event) => event.stopPropagation(),
-                  },
-                  h(IconClock, { width: 14, height: 14 }),
-                )
+            : typeof renderSlot === 'function'
+              ? renderSlot('sidebar.session.row.leading', { sessionId })
               : null
           : null,
         editing
@@ -3525,63 +3687,32 @@ window.__ModuleLoader__.load({
         typeof renderSlot === 'function'
           ? h('span', { className: 'dsg-rowTrailing' }, renderSlot('sidebar.session.row.trailing', { sessionId }))
           : null,
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'dsg-rowMore',
-            title: typeof t === 'function' ? t('session.menu') : translate('session.menu'),
-            'aria-label': typeof t === 'function' ? t('session.menu') : translate('session.menu'),
-            onPointerDown: (event) => {
-              event.stopPropagation();
-              blockDrag();
-            },
-            onClick: (event) => {
-              event.stopPropagation();
-              onMenu(event, sessionId);
-            },
-          },
-          h(IconMore, { width: 15, height: 15 }),
-        ),
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'dsg-rowAction',
-            title: archived
-              ? (typeof t === 'function' ? t('session.unarchive') : translate('session.unarchive'))
-              : (typeof t === 'function' ? t('session.archive') : translate('session.archive')),
-            'aria-label': archived
-              ? (typeof t === 'function' ? t('session.unarchive') : translate('session.unarchive'))
-              : (typeof t === 'function' ? t('session.archive') : translate('session.archive')),
-            onPointerDown: (event) => event.stopPropagation(),
-            onClick: (event) => {
-              event.stopPropagation();
-              if (archived) props.onUnarchive(sessionId);
-              else props.onArchive(sessionId);
-            },
-          },
-          h(IconArchive, { width: 14, height: 14 }),
-        ),
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'dsg-rowAction',
-            title: pinned
-              ? (typeof t === 'function' ? t('session.unpin') : translate('session.unpin'))
-              : (typeof t === 'function' ? t('session.pin') : translate('session.pin')),
-            'aria-label': pinned
-              ? (typeof t === 'function' ? t('session.unpin') : translate('session.unpin'))
-              : (typeof t === 'function' ? t('session.pin') : translate('session.pin')),
-            onPointerDown: (event) => event.stopPropagation(),
-            onClick: (event) => {
-              event.stopPropagation();
-              onTogglePin(sessionId);
-            },
-          },
-          pinned ? h(IconPinFill, { width: 14, height: 14 }) : h(IconPinOutline, { width: 14, height: 14 }),
-        ),
+        typeof renderFactorySlot === 'function'
+          ? (menuTarget
+              ? renderFactorySlot('contextMenu.button', {
+                  target: menuTarget,
+                  label: typeof t === 'function' ? t('session.menu') : translate('session.menu'),
+                  size: 'row',
+                })
+              : null)
+          : h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsg-rowMore',
+                title: typeof t === 'function' ? t('session.menu') : translate('session.menu'),
+                'aria-label': typeof t === 'function' ? t('session.menu') : translate('session.menu'),
+                onPointerDown: (event) => {
+                  event.stopPropagation();
+                  blockDrag();
+                },
+                onClick: (event) => {
+                  event.stopPropagation();
+                  onMenu(event, sessionId);
+                },
+              },
+              h(IconMore, { width: 15, height: 15 }),
+            ),
         typeof renderSlot === 'function'
           ? h('span', { className: 'dsg-rowExternalActions' }, renderSlot('sidebar.workspaces.session.row.action', { sessionId, displayTitle: title }))
           : null,
@@ -4334,6 +4465,10 @@ window.__ModuleLoader__.load({
         renderSlot,
         scheduleCatalog,
         dataProviderStore,
+        menuBridge,
+        searchSessions,
+        renderFactorySlot,
+        useContextMenu,
         useSectionScroller,
         useSessions,
         useWorkspaces,
@@ -4358,9 +4493,16 @@ window.__ModuleLoader__.load({
         setGroupedMode,
       } = props;
 
+      const contextMenu = typeof useContextMenu === 'function' ? useContextMenu() : null;
       const [prefs, setPrefs] = React.useState(loadPrefs);
       const [searchOpen, setSearchOpen] = React.useState(false);
       const [searchText, setSearchText] = React.useState('');
+      const pendingJumpRef = React.useRef(null);
+      const flashTimerRef = React.useRef(null);
+      const [jumpTick, setJumpTick] = React.useState(0);
+      const [flashSessionId, setFlashSessionId] = React.useState(null);
+      const [contentSearch, setContentSearch] = React.useState({ items: [], hasMore: false, error: false, loading: false });
+      const searchAbortRef = React.useRef(null);
       const [editingGroup, setEditingGroup] = React.useState(null);
       const [editingWorkspace, setEditingWorkspace] = React.useState(null);
       const [editingSession, setEditingSession] = React.useState(null);
@@ -4426,6 +4568,9 @@ window.__ModuleLoader__.load({
         return map;
       }, [scheduleSnapshot]);
       const [hoverCard, setHoverCard] = React.useState(null);
+      const [workspaceHover, setWorkspaceHover] = React.useState(null);
+      const workspaceHoverOpenTimerRef = React.useRef(null);
+      const workspaceHoverCloseTimerRef = React.useRef(null);
       const hoverOpenTimerRef = React.useRef(null);
       const hoverCloseTimerRef = React.useRef(null);
       const hoverShownRef = React.useRef(false);
@@ -4512,6 +4657,95 @@ window.__ModuleLoader__.load({
         }
         return null;
       }, [list]);
+
+      React.useEffect(() => {
+        const onJump = () => {
+          const targetId = currentSessionId;
+          if (!targetId) return;
+          setSearchOpen(false);
+          setSearchText('');
+          setPrefs((previous) => {
+            const collapsed = { ...(previous.collapsedWorkspaces ?? {}) };
+            const targetWorkspace = workspaces.find((workspace) => (workspace.sessionIds ?? []).includes(targetId));
+            const ancestorIds = [];
+            if (targetWorkspace) {
+              let cursor = targetWorkspace.workspaceId;
+              const seen = new Set();
+              while (cursor !== undefined && !seen.has(cursor)) {
+                seen.add(cursor);
+                ancestorIds.push(cursor);
+                cursor = workspaceParents.get(cursor);
+              }
+            }
+            for (const workspaceId of ancestorIds) delete collapsed[workspaceId];
+            delete collapsed[UNGROUPED_KEY];
+            let groups = previous.groups;
+            if (targetWorkspace) {
+              const list = Array.isArray(previous.groups?.[targetWorkspace.workspaceId])
+                ? previous.groups[targetWorkspace.workspaceId]
+                : [];
+              const direct = list.find((group) => (group.sessionIds ?? []).includes(targetId));
+              if (direct) {
+                const expandIds = new Set();
+                let cursor = direct.id;
+                const seen = new Set();
+                while (cursor && !seen.has(cursor)) {
+                  seen.add(cursor);
+                  expandIds.add(cursor);
+                  const item = list.find((group) => group.id === cursor);
+                  cursor = item?.parentGroupId;
+                }
+                groups = {
+                  ...previous.groups,
+                  [targetWorkspace.workspaceId]: list.map((group) => (
+                    expandIds.has(group.id) && group.collapsed === true
+                      ? { ...group, collapsed: false }
+                      : group
+                  )),
+                };
+              }
+            }
+            return { ...previous, collapsedWorkspaces: collapsed, groups };
+          });
+          pendingJumpRef.current = targetId;
+          setFlashSessionId(targetId);
+          if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
+          flashTimerRef.current = window.setTimeout(() => {
+            flashTimerRef.current = null;
+            setFlashSessionId(null);
+          }, 1300);
+          setJumpTick((value) => value + 1);
+        };
+        window.addEventListener(JUMP_EVENT, onJump);
+        return () => window.removeEventListener(JUMP_EVENT, onJump);
+      }, [currentSessionId, workspaces, workspaceParents]);
+
+      React.useEffect(() => () => {
+        if (flashTimerRef.current !== null) {
+          window.clearTimeout(flashTimerRef.current);
+          flashTimerRef.current = null;
+        }
+      }, []);
+
+      React.useEffect(() => {
+        const targetId = pendingJumpRef.current;
+        if (!targetId || !rootRef.current) return undefined;
+        const scrollToRow = () => {
+          const root = rootRef.current;
+          if (!root) return false;
+          const rows = root.querySelectorAll('[data-session-id]');
+          for (const row of rows) {
+            if (row.dataset.sessionId !== targetId) continue;
+            row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            pendingJumpRef.current = null;
+            return true;
+          }
+          return false;
+        };
+        if (scrollToRow()) return undefined;
+        const timer = window.setTimeout(scrollToRow, 40);
+        return () => window.clearTimeout(timer);
+      }, [jumpTick, prefs, workspaces, searchOpen]);
 
       const moveSessionToGroup = (previous, workspaceId, groupId, sessionId) => {
         const groups = previous.groups?.[workspaceId];
@@ -4685,6 +4919,8 @@ window.__ModuleLoader__.load({
             topOrders: nextTopOrders,
             childOrders: nextChildOrders,
             groupOrders: nextGroupOrders,
+            groupSelectionBorder: previous.groupSelectionBorder !== false,
+            archiveFilter: previous.archiveFilter ?? (previous.hideArchived === false ? 'all' : 'hide'),
             hideArchived: previous.hideArchived !== false,
             workspaceTree: previous.workspaceTree === true,
             flatList: previous.flatList === true,
@@ -4713,6 +4949,49 @@ window.__ModuleLoader__.load({
       }, [workspaces, list, currentSessionId, notify, tr]);
 
       const query = searchOpen ? searchText.trim().toLowerCase() : '';
+      React.useEffect(() => {
+        if (searchAbortRef.current) {
+          searchAbortRef.current.abort();
+          searchAbortRef.current = null;
+        }
+        if (!query || typeof searchSessions !== 'function') {
+          setContentSearch({ items: [], hasMore: false, error: false, loading: false });
+          return undefined;
+        }
+        const controller = new AbortController();
+        searchAbortRef.current = controller;
+        let timer = null;
+        setContentSearch((previous) => ({ ...previous, loading: true, error: false }));
+        timer = window.setTimeout(async () => {
+          try {
+            const result = await searchSessions(query, controller.signal);
+            if (controller.signal.aborted) return;
+            if (result && result.ok === true) {
+              setContentSearch({
+                items: Array.isArray(result.value?.items) ? result.value.items : [],
+                hasMore: result.value?.hasMore === true,
+                error: false,
+                loading: false,
+              });
+            } else {
+              setContentSearch({ items: [], hasMore: false, error: true, loading: false });
+            }
+          } catch {
+            if (!controller.signal.aborted) {
+              setContentSearch({ items: [], hasMore: false, error: true, loading: false });
+            }
+          }
+        }, 250);
+        return () => {
+          if (timer !== null) window.clearTimeout(timer);
+          controller.abort();
+          if (searchAbortRef.current === controller) searchAbortRef.current = null;
+        };
+      }, [query, searchSessions]);
+      const contentHitIds = React.useMemo(
+        () => new Set((contentSearch.items ?? []).map((item) => item?.sessionId).filter(Boolean)),
+        [contentSearch.items],
+      );
       const workspaceTitle = (workspace) => workspace.title || workspace.path || tr('untitled');
       const titleOf = (sessionId) => {
         const row = list.byId?.[sessionId];
@@ -5040,15 +5319,22 @@ window.__ModuleLoader__.load({
         });
       };
 
+      const archiveFilter = prefs.archiveFilter === 'all' || prefs.archiveFilter === 'only'
+        ? prefs.archiveFilter
+        : (prefs.hideArchived === false ? 'all' : 'hide');
       const isVisible = (sessionId) => {
         const row = list.byId?.[sessionId];
         if (!row) return false;
         if (row.origin === 'subagent') return false;
         if (row.blank && sessionId !== currentSessionId) return false;
-        if (archivedSessionIds.has(sessionId) && prefs.hideArchived !== false) return false;
+        if (archivedSessionIds.has(sessionId) && archiveFilter === 'hide' && !query) return false;
+        if (!archivedSessionIds.has(sessionId) && archiveFilter === 'only' && !query) return false;
         return true;
       };
-      const matches = (sessionId) => !query || titleOf(sessionId).toLowerCase().includes(query);
+      const matches = (sessionId) => !query
+        || titleOf(sessionId).toLowerCase().includes(query)
+        || String(sessionId).toLowerCase().includes(query)
+        || contentHitIds.has(sessionId);
       const orderByUpdated = (sessionIds) => {
         return [...sessionIds].sort((left, right) => {
           const leftPinned = pinnedSessionIds.has(left) ? 0 : 1;
@@ -5144,6 +5430,7 @@ window.__ModuleLoader__.load({
         }
         const ungrouped = orderedUngrouped.filter((id) => workspaceMatches || matches(id));
         if (query && !workspaceMatches && groups.length === 0 && ungrouped.length === 0) continue;
+        if (!query && archiveFilter === 'only' && groups.length === 0 && ungrouped.length === 0) continue;
         const referenceIds = pinnedFirst(
           orderByUpdated(memberIds.filter((id) => isVisible(id))),
           pinnedSessionIds,
@@ -5303,12 +5590,21 @@ window.__ModuleLoader__.load({
           window.clearTimeout(hoverCloseTimerRef.current);
           hoverCloseTimerRef.current = null;
         }
+        if (workspaceHoverOpenTimerRef.current !== null) {
+          window.clearTimeout(workspaceHoverOpenTimerRef.current);
+          workspaceHoverOpenTimerRef.current = null;
+        }
+        if (workspaceHoverCloseTimerRef.current !== null) {
+          window.clearTimeout(workspaceHoverCloseTimerRef.current);
+          workspaceHoverCloseTimerRef.current = null;
+        }
       };
 
       const dismissHoverCard = React.useCallback(() => {
         clearHoverTimers();
         hoverShownRef.current = false;
         setHoverCard(null);
+        setWorkspaceHover(null);
       }, []);
 
       React.useEffect(() => () => {
@@ -5342,6 +5638,7 @@ window.__ModuleLoader__.load({
 
       const scheduleHoverCard = (event, sessionId) => {
         if (!canShowHoverCard() || dragRef.current || menu) return;
+        setWorkspaceHover(null);
         const target = event?.currentTarget;
         if (!target || typeof target.getBoundingClientRect !== 'function') return;
         const rect = target.getBoundingClientRect();
@@ -5371,6 +5668,46 @@ window.__ModuleLoader__.load({
           hoverShownRef.current = false;
           setHoverCard(null);
         }, 120);
+      };
+
+      const clearWorkspaceHoverTimers = () => {
+        if (workspaceHoverOpenTimerRef.current !== null) {
+          window.clearTimeout(workspaceHoverOpenTimerRef.current);
+          workspaceHoverOpenTimerRef.current = null;
+        }
+        if (workspaceHoverCloseTimerRef.current !== null) {
+          window.clearTimeout(workspaceHoverCloseTimerRef.current);
+          workspaceHoverCloseTimerRef.current = null;
+        }
+      };
+      const scheduleWorkspaceHover = (event, workspace) => {
+        if (!canShowHoverCard() || dragRef.current || menu) return;
+        const target = event?.currentTarget;
+        if (!target || typeof target.getBoundingClientRect !== 'function') return;
+        const rect = target.getBoundingClientRect();
+        clearWorkspaceHoverTimers();
+        setHoverCard(null);
+        if (workspaceHover?.workspaceId === workspace.workspaceId) return;
+        workspaceHoverOpenTimerRef.current = window.setTimeout(() => {
+          workspaceHoverOpenTimerRef.current = null;
+          setWorkspaceHover({
+            workspaceId: workspace.workspaceId,
+            rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+          });
+        }, 800);
+      };
+      const scheduleWorkspaceHoverClose = () => {
+        clearWorkspaceHoverTimers();
+        workspaceHoverCloseTimerRef.current = window.setTimeout(() => {
+          workspaceHoverCloseTimerRef.current = null;
+          setWorkspaceHover(null);
+        }, 120);
+      };
+      const enterWorkspaceHover = () => {
+        if (workspaceHoverCloseTimerRef.current !== null) {
+          window.clearTimeout(workspaceHoverCloseTimerRef.current);
+          workspaceHoverCloseTimerRef.current = null;
+        }
       };
 
       const enterHoverCard = () => {
@@ -6223,13 +6560,17 @@ window.__ModuleLoader__.load({
         }));
       };
 
-      const handleToggleHideArchived = () => {
+      const setArchiveFilter = (value) => {
         closeMenu();
         setViewMenu(null);
         setPrefs((previous) => ({
           ...previous,
-          hideArchived: previous.hideArchived === false,
+          archiveFilter: value,
+          hideArchived: value === 'hide',
         }));
+      };
+      const handleToggleHideArchived = () => {
+        setArchiveFilter(archiveFilter === 'hide' ? 'all' : 'hide');
       };
 
       const openViewMenu = (event) => {
@@ -6391,6 +6732,97 @@ window.__ModuleLoader__.load({
         closeMenu();
         setPrefs((previous) => removeSessionFromGroups(previous, workspaceId, sessionId));
         notify(tr('notice.ungrouped'));
+      };
+
+      menuBridge.current = {
+        workspaceSort: (workspaceId) => [
+          {
+            id: 'sortTime',
+            label: tr('sort.byTime'),
+            icon: { key: 'session-groups.sort' },
+            run: () => handleSortWorkspace(workspaceId, 'time'),
+          },
+          {
+            id: 'sortInitial',
+            label: tr('sort.byInitial'),
+            icon: { key: 'session-groups.sortAlpha' },
+            run: () => handleSortWorkspace(workspaceId, 'initial'),
+          },
+        ],
+        workspaceData: (workspaceId) => {
+          const workspace = workspaces.find((item) => item.workspaceId === workspaceId);
+          if (!workspace || !dataProvider) return [];
+          return [{
+            id: 'data',
+            label: tr('data.open'),
+            icon: { key: 'session-groups.data' },
+            run: () => openDataPanel('workspace', workspaceSessionIds(workspaceId), workspaceId),
+          }];
+        },
+        sessionActions: (sessionId) => {
+          const workspace = workspaces.find((item) => (item.sessionIds ?? []).includes(sessionId));
+          if (!workspace) return [];
+          const workspaceId = workspace.workspaceId;
+          const groups = prefs.groups?.[workspaceId] ?? [];
+          const currentGroup = groups.find((group) => (group.sessionIds ?? []).includes(sessionId));
+          const otherGroups = groups.filter((group) => group.id !== currentGroup?.id);
+          const children = [{
+            id: 'newGroup',
+            label: tr('session.newGroup'),
+            icon: { key: 'session-groups.groupAdd' },
+            run: () => handleCreateGroupForSession(workspaceId, sessionId),
+          }];
+          if (currentGroup) {
+            children.push({
+              id: 'removeFromGroup',
+              label: tr('session.removeFromGroup'),
+              icon: { key: 'session-groups.ungroup' },
+              run: () => handleRemoveFromGroup(workspaceId, sessionId),
+            });
+          }
+          const actions = [{
+            id: 'group',
+            label: tr('group.submenu'),
+            icon: { key: 'session-groups.group' },
+            separatorBefore: true,
+            children,
+          }];
+          if (otherGroups.length > 0) {
+            actions.push({
+              id: 'moveToGroup',
+              label: tr('session.moveToGroupLabel'),
+              icon: { key: 'session-groups.move' },
+              children: otherGroups.map((group) => ({
+                id: 'move-' + group.id,
+                label: tr('session.moveToGroup', { name: group.name }),
+                icon: { key: 'session-groups.group' },
+                run: () => handleMoveToGroup(workspaceId, group.id, sessionId),
+              })),
+            });
+          }
+          return actions;
+        },
+        sessionData: (sessionId) => dataProvider
+          ? [{
+              id: 'data',
+              label: tr('data.open'),
+              icon: { key: 'session-groups.data' },
+              run: () => openDataPanel('session', [sessionId], sessionId),
+            }]
+          : [],
+        sessionDelete: (sessionId) => {
+          const workspace = workspaces.find((item) => (item.sessionIds ?? []).includes(sessionId));
+          const disabled = sessionId === currentSessionId;
+          return [{
+            id: 'delete',
+            label: disabled ? tr('delete.current') : tr('session.delete'),
+            icon: { key: 'session-groups.delete' },
+            danger: true,
+            disabled,
+            separatorBefore: true,
+            run: () => openDeleteDialog(sessionId, workspace?.workspaceId ?? null),
+          }];
+        },
       };
 
       const handleDissolveGroup = (workspaceId, groupId) => {
@@ -6661,13 +7093,21 @@ window.__ModuleLoader__.load({
         }
         const dropGroup = dropHint?.kind === 'rowGroup' && dropHint.id === sessionId;
         const { row, statuses, primaryStatus, showStatus } = statusInfoFor(sessionId);
+        const rowTitle = titleOf(sessionId);
+        const menuTarget = row.blank === true
+          ? undefined
+          : { kind: 'session', value: { sessionId, displayTitle: rowTitle } };
         return h(SessionRow, {
           key: sessionId,
           sessionId,
-          title: titleOf(sessionId),
+          title: rowTitle,
           blank: row.blank === true,
+          menuTarget,
+          jumpFlash: flashSessionId === sessionId,
+          contextMenu,
+          renderFactorySlot,
           menuOpen: menu?.kind === 'session' && menu.sessionId === sessionId,
-          scheduleTasks: scheduleBySession.get(sessionId) ?? [],
+          scheduleTasks: [],
           timeText: row.blank
             ? ''
             : primaryStatus.trailingLabel ?? relativeTime(row.updatedAt, now, tr),
@@ -6799,8 +7239,7 @@ window.__ModuleLoader__.load({
             : null;
         const dragging = dragInfo?.kind === 'group' && dragInfo.groupId === group.id;
         const collapsed = group.collapsed && !query;
-        const selected = collapsed
-          && activePanelId === null
+        const selected = activePanelId === null
           && currentSessionId !== null
           && allMembers.includes(currentSessionId);
         const collapsedStatuses = [];
@@ -7031,6 +7470,37 @@ window.__ModuleLoader__.load({
           && activePanelId === null
           && currentSessionId !== null
           && collectWorkspaceSessionIds(workspace).includes(currentSessionId);
+        const workspaceMenuTarget = workspace.path
+          ? { kind: 'workspace', value: { workspaceId: workspace.workspaceId, path: workspace.path, displayTitle: workspaceTitle(workspace) } }
+          : undefined;
+        const workspaceKeyDown = (event) => {
+          if (event.target !== event.currentTarget) return;
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            toggleWorkspace(workspace.workspaceId);
+          }
+        };
+        const workspaceTriggerProps = contextMenu
+          ? contextMenu.getTriggerProps(workspaceMenuTarget, { onKeyDown: workspaceKeyDown })
+          : { onKeyDown: workspaceKeyDown };
+        const workspaceMenuButton = typeof renderFactorySlot === 'function' && workspaceMenuTarget
+          ? renderFactorySlot('contextMenu.button', {
+              target: workspaceMenuTarget,
+              label: tr('workspace.menu'),
+              size: 'row',
+            })
+          : h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsg-wsAction',
+                title: tr('workspace.menu'),
+                'aria-label': tr('workspace.menu'),
+                onPointerDown: (event) => event.stopPropagation(),
+                onClick: (event) => openWorkspaceMenu(event, workspace),
+              },
+              h(IconMore, { width: 16, height: 16 }),
+            );
         const collapsedWorkspaceStatuses = [];
         if (collapsed) {
           const buckets = new Map();
@@ -7075,23 +7545,9 @@ window.__ModuleLoader__.load({
               'aria-current': workspaceSelected ? 'true' : undefined,
               title: workspace.path || workspaceTitle(workspace),
               onClick: () => toggleWorkspace(workspace.workspaceId),
-              onKeyDown: (event) => {
-                if (event.target !== event.currentTarget) return;
-                if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-                  event.preventDefault();
-                  openWorkspaceMenu(event, workspace);
-                  return;
-                }
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  toggleWorkspace(workspace.workspaceId);
-                }
-              },
-              onContextMenu: (event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                openWorkspaceMenu(event, workspace);
-              },
+              onMouseEnter: (event) => scheduleWorkspaceHover(event, workspace),
+              onMouseLeave: scheduleWorkspaceHoverClose,
+              ...workspaceTriggerProps,
               onDragOver: (event) => handleWorkspaceDragOver(event, workspace.workspaceId),
               onDrop: (event) => handleWorkspaceDrop(event, workspace.workspaceId),
             },
@@ -7133,18 +7589,7 @@ window.__ModuleLoader__.load({
             h(
               'span',
               { className: 'dsg-wsActions' },
-              h(
-                'button',
-                {
-                  type: 'button',
-                  className: 'dsg-wsAction',
-                  title: tr('workspace.menu'),
-                  'aria-label': tr('workspace.menu'),
-                  onPointerDown: (event) => event.stopPropagation(),
-                  onClick: (event) => openWorkspaceMenu(event, workspace),
-                },
-                h(IconMore, { width: 16, height: 16 }),
-              ),
+              workspaceMenuButton,
               h(
                 'button',
                 {
@@ -7212,8 +7657,102 @@ window.__ModuleLoader__.load({
         return h('div', { className: 'dsg-flatList' }, children);
       };
 
+      const searchResults = query
+        ? (list.ids ?? [])
+            .filter((sessionId) => {
+              if (!isVisible(sessionId)) return false;
+              if (matches(sessionId)) return true;
+              const workspace = workspaces.find((item) => (item.sessionIds ?? []).includes(sessionId));
+              return Boolean(workspace && workspaceTitle(workspace).toLowerCase().includes(query));
+            })
+            .map((sessionId) => {
+              const row = list.byId?.[sessionId] ?? {};
+              const workspace = workspaces.find((item) => (item.sessionIds ?? []).includes(sessionId));
+              const content = (contentSearch.items ?? []).find((item) => item?.sessionId === sessionId);
+              const titleMatch = titleOf(sessionId).toLowerCase().includes(query);
+              return { sessionId, row, workspace, titleMatch, snippet: content?.snippet ?? '', archived: archivedSessionIds.has(sessionId) };
+            })
+            .sort((left, right) => (
+              Number(right.titleMatch) - Number(left.titleMatch)
+              || (right.row.updatedAt ?? 0) - (left.row.updatedAt ?? 0)
+            ))
+        : [];
+
+      const renderSearchResults = () => {
+        if (searchResults.length === 0) {
+          return h('div', { className: 'dsg-searchEmpty' }, contentSearch.loading ? tr('search.searching') : tr('section.emptySearch'));
+        }
+        return h(
+          'div',
+          { className: 'dsg-searchResults' },
+          searchResults.map(({ sessionId, row, workspace, snippet, archived }) => h(
+            'div',
+            {
+              key: 'search:' + sessionId,
+              className: 'dsg-searchResult',
+              role: 'button',
+              tabIndex: 0,
+              onClick: () => {
+                if (archived) {
+                  notify(tr('notice.archivedNotOpenable'));
+                  return;
+                }
+                dismissHoverCard();
+                openSession(sessionId);
+              },
+              onKeyDown: (event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                event.preventDefault();
+                if (archived) notify(tr('notice.archivedNotOpenable'));
+                else { dismissHoverCard(); openSession(sessionId); }
+              },
+            },
+            h(
+              'span',
+              { className: 'dsg-searchResultHead' },
+              h('span', { className: 'dsg-searchResultTitle' }, titleOf(sessionId)),
+              archived
+                ? h('button', {
+                    type: 'button',
+                    className: 'dsg-searchResultRestore',
+                    onClick: (event) => {
+                      event.stopPropagation();
+                      handleUnarchive(sessionId);
+                    },
+                  }, tr('search.unarchive'))
+                : null,
+            ),
+            h(
+              'span',
+              { className: 'dsg-searchResultMeta' },
+              h('span', {}, workspace ? workspaceTitle(workspace) : tr('ungrouped')),
+              row.blank ? null : h('span', {}, relativeTime(row.updatedAt, now, tr)),
+            ),
+            snippet ? h('span', { className: 'dsg-searchResultSnippet', title: snippet }, snippet) : null,
+          )),
+        );
+      };
+
       const renderAddWorkspaceDialog = () => {
         if (!addWorkspaceDialog) return null;
+        if (typeof renderSlot === 'function') {
+          try {
+            const flow = renderSlot('sidebar.workspaces.directoryFlow', {
+              open: true,
+              busy: addWorkspaceDialog.busy === true,
+              onPicked: pickAddWorkspaceDirectory,
+              onCancel: closeAddWorkspaceDialog,
+              onError: (message) => {
+                setAddWorkspaceDialog((previous) => previous ? { ...previous, busy: false, error: String(message) } : previous);
+                notify(tr('notice.addWorkspaceFailed', { reason: String(message) }));
+              },
+            });
+            if (flow && !(Array.isArray(flow) && flow.length === 0)) return flow;
+          } catch {
+            /* missing or unavailable official flow falls back to the built-in picker */
+          }
+        }
         return h(DirectoryPickerDialog, {
           t: tr,
           listDirectory,
@@ -7225,79 +7764,99 @@ window.__ModuleLoader__.load({
       };
 
       const renderHeader = () => {
-        if (searchOpen) {
-          return h(
+        const titleHidden = searchOpen;
+        return h(
+          'div',
+          { className: 'dsg-header' + (searchOpen ? ' dsg-searchRowExpanded' : '') },
+          h('span', { className: 'dsg-title' + (titleHidden ? ' dsg-titleHidden' : '') }, tr('section.title')),
+          h(
             'div',
-            { className: 'dsg-searchRow' },
-            h(IconSearch, { width: 15, height: 15, style: { color: 'var(--dsw-alias-label-tertiary)', flex: 'none', marginLeft: 2 } }),
-            h('input', {
-              className: 'dsg-searchInput',
-              autoFocus: true,
-              value: searchText,
-              placeholder: tr('search.placeholder'),
-              'aria-label': tr('search.placeholder'),
-              onChange: (event) => setSearchText(event.target.value),
-              onKeyDown: (event) => {
-                if (event.key === 'Escape') {
-                  event.preventDefault();
-                  setSearchText('');
-                  setSearchOpen(false);
-                }
+            { className: 'dsg-searchSlot' + (searchOpen ? ' dsg-searchSlotExpanded' : '') },
+            h(
+              'div',
+              {
+                className: 'dsg-search' + (searchOpen ? ' dsg-searchExpanded' : ''),
+                onClick: () => {
+                  if (!searchOpen) setSearchOpen(true);
+                },
               },
-            }),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dsg-searchButton',
+                  title: tr('search.open'),
+                  'aria-label': tr('search.open'),
+                  'aria-expanded': searchOpen,
+                  onClick: (event) => {
+                    event.stopPropagation();
+                    if (!searchOpen) setSearchOpen(true);
+                    else document.querySelector('.dsg-searchInput')?.focus();
+                  },
+                },
+                h(IconSearch, { width: searchOpen ? 11 : 14, height: searchOpen ? 11 : 14 }),
+              ),
+              h('input', {
+                className: 'dsg-searchInput',
+                autoFocus: searchOpen,
+                value: searchText,
+                placeholder: tr('search.placeholder'),
+                'aria-label': tr('search.placeholder'),
+                tabIndex: searchOpen ? 0 : -1,
+                onChange: (event) => setSearchText(event.target.value),
+                onKeyDown: (event) => {
+                  if (event.key === 'Escape') {
+                    event.preventDefault();
+                    setSearchText('');
+                    setSearchOpen(false);
+                  }
+                },
+              }),
+              searchOpen
+                ? h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'dsg-clearButton',
+                      title: tr('search.clear'),
+                      'aria-label': tr('search.clear'),
+                      onClick: (event) => {
+                        event.stopPropagation();
+                        setSearchText('');
+                        setSearchOpen(false);
+                      },
+                    },
+                    h(IconClose, { width: 14, height: 14 }),
+                  )
+                : null,
+            ),
+          ),
+          h(
+            'div',
+            { className: 'dsg-headerActions' + (searchOpen ? ' dsg-headerActionsHidden' : '') },
             h(
               'button',
               {
                 type: 'button',
                 className: 'dsg-iconBtn',
-                title: tr('search.clear'),
-                'aria-label': tr('search.clear'),
-                onClick: () => {
-                  if (searchText) setSearchText('');
-                  else setSearchOpen(false);
-                },
+                title: tr('view.options'),
+                'aria-label': tr('view.options'),
+                onClick: openViewMenu,
               },
-              h(IconClose, { width: 14, height: 14 }),
+              h(IconSliders, { width: 16, height: 16 }),
             ),
-          );
-        }
-        return h(
-          'div',
-          { className: 'dsg-header' },
-          h('span', { className: 'dsg-title' }, tr('section.title')),
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'dsg-iconBtn',
-              title: tr('search.open'),
-              'aria-label': tr('search.open'),
-              onClick: () => setSearchOpen(true),
-            },
-            h(IconSearch, { width: 15, height: 15 }),
-          ),
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'dsg-iconBtn',
-              title: tr('view.options'),
-              'aria-label': tr('view.options'),
-              onClick: openViewMenu,
-            },
-            h(IconSliders, { width: 15, height: 15 }),
-          ),
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'dsg-iconBtn',
-              title: tr('addWorkspace'),
-              'aria-label': tr('addWorkspace'),
-              disabled: addingWorkspace,
-              onClick: handleAddWorkspace,
-            },
-            h(IconWorkspaceAdd, { width: 16, height: 16 }),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsg-iconBtn',
+                title: tr('addWorkspace'),
+                'aria-label': tr('addWorkspace'),
+                disabled: addingWorkspace,
+                onClick: handleAddWorkspace,
+              },
+              h(IconWorkspaceAdd, { width: 16, height: 16 }),
+            ),
           ),
         );
       };
@@ -7324,7 +7883,7 @@ window.__ModuleLoader__.load({
           title: titleOf(sessionId),
           cwd: row.cwd ?? workspaces.find((workspace) => (workspace.sessionIds ?? []).includes(sessionId))?.path,
           timeText,
-          scheduleTasks: scheduleBySession.get(sessionId) ?? [],
+          scheduleTasks: [],
           now,
           statuses: archivedSessionIds.has(sessionId)
             ? statuses.filter((status) => status.state !== 'done' && status.state !== 'idle')
@@ -7336,6 +7895,29 @@ window.__ModuleLoader__.load({
           style: { left, top, width },
           tr,
         });
+      };
+
+      const renderWorkspaceHoverCard = () => {
+        if (!workspaceHover) return null;
+        const workspace = workspaces.find((item) => item.workspaceId === workspaceHover.workspaceId);
+        if (!workspace) return null;
+        const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1200;
+        const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800;
+        const width = 244;
+        let left = workspaceHover.rect.right + 8;
+        if (left + width > viewportWidth - 8) left = Math.max(8, workspaceHover.rect.left - width - 8);
+        const top = Math.max(8, Math.min(workspaceHover.rect.top, viewportHeight - 220));
+        return h('div', {
+          className: 'dsg-hoverCard',
+          key: 'workspace:' + workspace.workspaceId,
+          onMouseEnter: enterWorkspaceHover,
+          onMouseLeave: scheduleWorkspaceHoverClose,
+          style: { left, top, width },
+        },
+          h('div', { className: 'dsg-hoverTitle' }, workspaceTitle(workspace)),
+          workspace.path ? h('div', { className: 'dsg-hoverPath', title: workspace.path }, workspace.path) : null,
+          h('div', { className: 'dsg-hoverTime' }, tr('section.sessionCount', { n: (workspace.sessionIds ?? []).length })),
+        );
       };
 
       const renderMenu = () => {
@@ -7763,8 +8345,18 @@ window.__ModuleLoader__.load({
           h(MenuItem, {
             icon: h(IconArchiveOff),
             label: tr('workspace.hideArchived'),
-            checked: prefs.hideArchived !== false,
-            onClick: handleToggleHideArchived,
+            checked: archiveFilter === 'hide',
+            onClick: () => setArchiveFilter('hide'),
+          }),
+          h(MenuItem, {
+            label: tr('workspace.allArchived'),
+            checked: archiveFilter === 'all',
+            onClick: () => setArchiveFilter('all'),
+          }),
+          h(MenuItem, {
+            label: tr('workspace.onlyArchived'),
+            checked: archiveFilter === 'only',
+            onClick: () => setArchiveFilter('only'),
           }),
           h('div', { className: 'dsg-menuSeparator' }),
           h(MenuItem, {
@@ -7801,7 +8393,7 @@ window.__ModuleLoader__.load({
         h('style', { key: 'styles' }, CSS),
         h(
           'div',
-          { className: 'dsg-root', ref: rootRef },
+          { className: 'dsg-root' + (prefs.groupSelectionBorder !== false ? ' dsg-groupBorderOn' : ''), ref: rootRef },
           renderHeader(),
           h(
             'div',
@@ -7815,27 +8407,36 @@ window.__ModuleLoader__.load({
                 ? h(
                     'div',
                     { className: 'dsg-empty' },
-                    query ? tr('section.emptySearch') : tr('section.empty'),
+                    query
+                      ? tr('section.emptySearch')
+                      : archiveFilter === 'only'
+                        ? tr('section.emptyArchived')
+                        : tr('section.empty'),
                     !query
                       ? h(
                           'button',
                           {
                             type: 'button',
                             className: 'dsg-emptyAction',
-                            onClick: handleAddWorkspace,
+                            onClick: archiveFilter === 'only' ? () => setArchiveFilter('hide') : handleAddWorkspace,
                           },
-                          h(IconWorkspaceAdd, { width: 14, height: 14 }),
-                          tr('addWorkspace'),
+                          archiveFilter === 'only'
+                            ? null
+                            : h(IconWorkspaceAdd, { width: 14, height: 14 }),
+                          archiveFilter === 'only' ? tr('section.viewOthers') : tr('addWorkspace'),
                         )
                       : null,
                   )
-                : flatListMode
-                  ? renderFlatList()
-                  : treeLayout.roots.map((section) => renderWorkspace(section, 0)),
+                : query
+                  ? renderSearchResults()
+                  : flatListMode
+                    ? renderFlatList()
+                    : treeLayout.roots.map((section) => renderWorkspace(section, 0)),
           ),
         ),
         renderDeleteDialog(),
         renderHoverCard(),
+        renderWorkspaceHoverCard(),
         renderMenu(),
         renderViewMenu(),
         renderAddWorkspaceDialog(),
@@ -7893,7 +8494,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'remote', 'remote.schedule', 'remoteAccess', 'uiWorkspace', 'workspaces', 'sessions'],
+      inject: ['contextMenus', 'slots', 'locale', 'remote', 'remoteAccess', 'uiWorkspace', 'workspaces', 'sessions'],
       apply(ctx) {
         if (reloadStaleBootPage()) return;
         ctx.effect(
@@ -7939,6 +8540,7 @@ window.__ModuleLoader__.load({
             try { listener(); } catch { /* keep the menu alive */ }
           }
         };
+        const menuBridge = { current: null };
         const dataProviderStore = {
           getSnapshot: () => dataProvider,
           subscribe: (listener) => {
@@ -7970,6 +8572,58 @@ window.__ModuleLoader__.load({
           getDataProvider: () => dataProvider,
           subscribe: dataProviderStore.subscribe,
         });
+        const isGroupedMenuMode = () => { try { return modeStore.getSnapshot() === true; } catch { return false; } };
+        ctx.effect(() => ctx.contextMenus.register({
+          id: 'session-groups.workspace.sort',
+          target: 'workspace',
+          order: 50,
+          resolve: (target) => isGroupedMenuMode() ? (menuBridge.current?.workspaceSort?.(target.workspaceId) ?? []) : [],
+        }), 'session-groups: workspace sort menu');
+
+        ctx.effect(() => ctx.contextMenus.register({
+          id: 'session-groups.workspace.data',
+          target: 'workspace',
+          order: 280,
+          resolve: (target) => isGroupedMenuMode() ? (menuBridge.current?.workspaceData?.(target.workspaceId) ?? []) : [],
+        }), 'session-groups: workspace data menu');
+
+        ctx.effect(() => ctx.contextMenus.register({
+          id: 'session-groups.session.actions',
+          target: 'session',
+          order: 325,
+          resolve: (target) => isGroupedMenuMode() ? (menuBridge.current?.sessionActions?.(target.sessionId) ?? []) : [],
+        }), 'session-groups: session group menu');
+
+        ctx.effect(() => ctx.contextMenus.register({
+          id: 'session-groups.session.data',
+          target: 'session',
+          order: 425,
+          resolve: (target) => isGroupedMenuMode() ? (menuBridge.current?.sessionData?.(target.sessionId) ?? []) : [],
+        }), 'session-groups: session data menu');
+
+        ctx.effect(() => ctx.contextMenus.register({
+          id: 'session-groups.session.delete',
+          target: 'session',
+          order: 700,
+          resolve: (target) => isGroupedMenuMode() ? (menuBridge.current?.sessionDelete?.(target.sessionId) ?? []) : [],
+        }), 'session-groups: session delete menu');
+
+        for (const [key, Icon] of Object.entries({
+          'session-groups.sort': IconSort,
+          'session-groups.sortAlpha': IconSortAlpha,
+          'session-groups.data': IconData,
+          'session-groups.delete': IconTrash,
+          'session-groups.group': IconGroup,
+          'session-groups.groupAdd': IconGroupAdd,
+          'session-groups.ungroup': IconUngroup,
+          'session-groups.move': IconGroupMove,
+        })) {
+          ctx.effect(() => ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({
+            name: 'contextMenu.icon',
+            key,
+          }, Icon)), `session-groups: icon ${key}`);
+        }
+
         const scheduleCatalog = createScheduleCatalogSource(ctx);
         ctx.effect(() => {
           const access = ctx.remoteAccess;
@@ -7979,9 +8633,14 @@ window.__ModuleLoader__.load({
           return scheduleCatalog.start();
         }, 'session-groups: scheduled task catalog');
 
+        const searchSessions = typeof ctx.sessions?.search === 'function'
+          ? (query, signal) => ctx.sessions.search(query, signal)
+          : undefined;
         const injected = () => ({
           scheduleCatalog,
           dataProviderStore,
+          menuBridge,
+          searchSessions,
           setGroupedMode: (next) => modeStore.set(next),
           openSession: (sessionId) => ctx.uiWorkspace.openSession(sessionId),
           startSession: (workspaceId) => ctx.uiWorkspace.startSession(workspaceId),
@@ -8076,6 +8735,16 @@ window.__ModuleLoader__.load({
             inject: () => ({ modeStore }),
           },
           ViewModeToggle,
+        ));
+        ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register(
+          {
+            name: 'sidebar.footer.action',
+            id: 'session-groups-jump-current',
+            order: 21,
+            locale: NS,
+            inject: () => ({ modeStore }),
+          },
+          JumpToCurrentSession,
         ));
       },
     };

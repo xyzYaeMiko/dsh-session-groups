@@ -1,25 +1,22 @@
 {
   "name": "dsh-session-groups",
-  "version": "0.7.4",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "description": "DSH Web/Desktop plugin: Edge-style session groups with workspace tree, single list, recursive sorting, dark-mode palettes, subagent browsing, session deletion, and an approval-gated agent organization tool. The data panel is an optional extension.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
-    "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "index.js",
     "client.js",
     "cordis.patch.yml",
     "locale/*.json",
-    "icon.svg",
     "README.md",
     "LICENSE",
-    "screenshots.json",
-    "assets/icon-180.png"
+    "screenshots.json"
   ],
   "dsh": {
     "bundle": {
@@ -29,7 +26,8 @@
       "platform": "web",
       "immediately": true,
       "inject": [
-        "@deepseek-ai/dsh-client-ui-workspace"
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-context-menu"
       ]
     }
   },
@@ -47,6 +45,6 @@
     "agent-tool"
   ],
   "engines": {
-    "dsh": ">=0.2.1-rc.2 <0.3.0"
+    "dsh": ">=0.3.0-rc.1 <0.4.0"
   }
 }

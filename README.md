@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="./icon.svg" width="72" height="72" alt="DSH Session Groups icon">
-</p>
-
 <h1 align="center">DSH Session Groups</h1>
 
 <p align="center">
@@ -9,11 +5,11 @@
   <br>
   <strong>彩色分组、折叠、拖动排序、状态汇总</strong>，让一长串会话重新变得可管理；也可以让 AI 读取现状、经你审核后整理分组。
   <br>
-  支持 <strong>DSH Web / DSH Desktop</strong>；支持子代理展开与状态联动。
+  支持 <strong>DSH Web / DSH Desktop</strong>（当前适配 <strong>DSH 0.3.0-rc.1</strong>）；支持子代理展开与状态联动。
   <br>
   数据面板已拆为可选扩展 <code>dsh-session-groups-data</code>。
   <br><br>
-  <code>v0.7.4</code> · DSH Web / Desktop Plugin · MIT
+  <code>v0.8.0</code> · DSH 0.3.0-rc.1 · MIT
 </p>
 
 
@@ -309,10 +305,6 @@ dsh-session-groups/
 │                                          # - 删除弹窗、核心设置
 │                                          # - 本地 localStorage 与 bridge 客户端
 │
-├── icon.svg                               # 最终 G_S 图标（内嵌原始参考 PNG，透明背景）
-├── assets/
-│   └── icon-180.png                       # 市场/插件详情页用 180px 图标（由参考图等比缩放）
-│
 ├── locale/
 │   ├── zh.json                            # 中文插件元数据（标题、描述）
 │   └── en.json                            # 英文插件元数据
@@ -371,7 +363,7 @@ dsh-session-groups/
 ### 前置条件
 
 - 已安装并运行 **DSH Web** 或 **DSH Desktop**
-- DSH 版本满足 `>=0.2.1-rc.2 <0.3.0`
+- DSH 版本满足 `>=0.3.0-rc.1 <0.4.0`
 - 当前 Web profile 允许安装本地插件
 
 ### 从 GitHub 克隆安装
@@ -415,18 +407,34 @@ dsh plugin install https://github.com/xyzYaeMiko/dsh-session-groups-data
 | 存储内容    | 分组、颜色、折叠状态、顶层顺序、子工作区顺序、手动排序、隐藏已归档偏好        |
 | 同步      | 不跨浏览器 / 不跨 profile / 不跨 origin             |
 | 写入 Host | 否，只做视图层重组                                  |
-| 平台      | DSH Web、DSH Desktop（Electron；v0.2.1 已实测正常） |
+| DSH 版本  | `>=0.3.0-rc.1 <0.4.0`（当前验证：0.3.0-rc.1） |
+| 平台      | DSH Web、DSH Desktop（Electron） |
 | 卸载      | 禁用或卸载插件后，原版侧栏恢复                            |
 
 > 清除浏览器站点数据会丢失分组。分组状态不会上传到任何服务器。
 
 ## 版本历史
 
+### v0.8.0
+
+- 适配 DSH 0.3.0：修复 `remote.schedule` 注入导致插件整体不加载的问题
+- 工作区/会话菜单改为官方 `contextMenus` 体系：自动带出官方「在文件夹中显示」「在...中打开」「标为已读/未读」「归档所有会话」等动作
+- 自定义排序、数据、删除、分组动作迁入官方菜单，官方/第三方菜单贡献也能显示
+- 归档筛选改为官方三态：隐藏已归档 / 全部对话 / 仅已归档
+- 搜索增加 Session ID 与 Host 内容搜索
+- 使用官方会话行 leading slot、官方行操作按钮（归档/置顶）与工作区悬浮卡
+- 官方右键菜单触发器和省略号按钮样式；菜单动作保留官方快捷键与权限门控
+- 切到官方视图后，插件自定义菜单贡献自动隐藏，菜单只保留官方内容
+- 顶部工作区栏对齐官方尺寸/间距/图标；官方与插件视图切换时从右侧滑入动画
+
 ### v0.7.4
 
 - 设置页新增「打开分组文件」按钮，并显示分组 JSON 文件大小
 - 设置页新增主插件文件大小列表与总计，仅统计主插件
 - 新增 Host `/files` 接口读取主插件包文件大小
+- 新增快捷跳转到当前会话按钮：自动展开折叠的工作区/分组祖先并滚动到当前会话；仅分组视图显示
+- 快速跳转后当前会话行会蓝色边框闪三下提示
+- 设置新增「折叠分组显示边框」开关，默认开启；仅折叠状态渲染边框
 - 恢复 Host 删除会话实现（此前清理数据代码时误删了 `deleteSessionTree`）
 
 ### v0.7.3
@@ -458,7 +466,6 @@ dsh plugin install https://github.com/xyzYaeMiko/dsh-session-groups-data
 ### v0.7.0
 
 - 适配 DSH 0.2.2，同步了部分 UI 变化
-- 修改了图标
 - 数据面板新增「模型」行，按模型使用时间占比展示；组/工作区为时长求和
 - 所有数据面板统计行默认折叠
 - 费用估算支持 DeepSeek 高峰 / 空闲两套价格
