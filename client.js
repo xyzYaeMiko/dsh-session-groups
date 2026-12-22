@@ -228,6 +228,11 @@ window.__ModuleLoader__.load({
       'workspace.rename': '重命名工作区',
       'workspace.delete': '删除工作区',
       'workspace.deleteConfirm': '确定删除工作区「{name}」？会话不会被删除。',
+      'workspace.nameLabel': '工作区名称',
+      'workspace.save': '保存',
+      'workspace.deleteAction': '删除',
+      'workspace.working': '处理中…',
+      'workspace.renameDuplicate': '已存在同名工作区',
       'workspace.sortedByTime': '已按时间顺序排列',
       'workspace.renamed': '已重命名工作区',
       'workspace.deleted': '已删除工作区',
@@ -539,6 +544,11 @@ window.__ModuleLoader__.load({
       'workspace.rename': 'Rename workspace',
       'workspace.delete': 'Delete workspace',
       'workspace.deleteConfirm': 'Delete workspace “{name}”? Sessions are kept.',
+      'workspace.nameLabel': 'Workspace name',
+      'workspace.save': 'Save',
+      'workspace.deleteAction': 'Delete',
+      'workspace.working': 'Working…',
+      'workspace.renameDuplicate': 'A workspace with this name already exists',
       'workspace.sortedByTime': 'Sorted by time',
       'workspace.renamed': 'Workspace renamed',
       'workspace.deleted': 'Workspace deleted',
@@ -3336,6 +3346,146 @@ window.__ModuleLoader__.load({
       );
     }
 
+    function WorkspaceActionDialog(props) {
+      const {
+        action,
+        workspaceId,
+        displayTitle,
+        workspaces,
+        tr: translator,
+        onClose,
+        renameWorkspace,
+        deleteWorkspace,
+        notify,
+      } = props;
+      const tr = typeof translator === 'function' ? translator : translate;
+      const isDelete = action === 'delete';
+      const [value, setValue] = React.useState(displayTitle || '');
+      const [busy, setBusy] = React.useState(false);
+      const [error, setError] = React.useState('');
+      const trimmed = value.trim();
+      const duplicate = !isDelete && workspaces.some((workspace) => (
+        workspace.workspaceId !== workspaceId && (workspace.title || '') === trimmed
+      ));
+      React.useEffect(() => {
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape' || busy) return;
+          event.preventDefault();
+          onClose();
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+      }, [busy, onClose]);
+      const close = () => { if (!busy) onClose(); };
+      const submit = async () => {
+        if (busy) return;
+        setError('');
+        if (isDelete) {
+          setBusy(true);
+          try {
+            await deleteWorkspace(workspaceId);
+            notify(tr('workspace.deleted'));
+            onClose();
+          } catch (reason) {
+            setBusy(false);
+            setError(tr('workspace.deleteFailed', { reason: errorMessage(reason) }));
+          }
+          return;
+        }
+        if (trimmed === '' || duplicate) {
+          if (duplicate) setError(tr('workspace.renameDuplicate'));
+          return;
+        }
+        if (trimmed === (displayTitle || '').trim()) {
+          onClose();
+          return;
+        }
+        setBusy(true);
+        try {
+          await renameWorkspace(workspaceId, trimmed);
+          notify(tr('workspace.renamed'));
+          onClose();
+        } catch (reason) {
+          setBusy(false);
+          setError(tr('workspace.renameFailed', { reason: errorMessage(reason) }));
+        }
+      };
+      const blocked = busy
+        || (isDelete ? false : trimmed === '' || duplicate || trimmed === (displayTitle || '').trim());
+      return h(
+        'div',
+        {
+          className: 'dsg-deleteOverlay',
+          onMouseDown: (event) => {
+            if (event.target === event.currentTarget) close();
+          },
+        },
+        h(
+          'section',
+          {
+            className: 'dsg-deletePanel',
+            role: 'dialog',
+            'aria-modal': 'true',
+            'aria-label': isDelete ? tr('workspace.delete') : tr('workspace.rename'),
+          },
+          h('div', { className: 'dsg-deleteTitle' }, isDelete ? tr('workspace.delete') : tr('workspace.rename')),
+          h('div', { className: 'dsg-deleteTarget' }, `「${displayTitle || ''}」`),
+          isDelete
+            ? h('p', { className: 'dsg-deleteWarning' }, tr('workspace.deleteConfirm', { name: displayTitle || '' }))
+            : h(
+                React.Fragment,
+                null,
+                h('label', { className: 'dsg-modalLabel' }, tr('workspace.nameLabel')),
+                h('input', {
+                  className: 'dsg-modalInput',
+                  autoFocus: true,
+                  value,
+                  disabled: busy,
+                  onChange: (event) => {
+                    setValue(event.target.value);
+                    if (error) setError('');
+                  },
+                  onKeyDown: (event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      submit();
+                    }
+                  },
+                }),
+              ),
+          error ? h('div', { className: 'dsg-deleteError' }, error) : null,
+          h(
+            'div',
+            { className: 'dsg-deleteActions' },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsg-deleteButton',
+                disabled: busy,
+                onClick: close,
+              },
+              tr('addWorkspace.cancel'),
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsg-deleteButton' + (isDelete ? ' danger' : ''),
+                disabled: blocked,
+                onClick: submit,
+              },
+              busy
+                ? tr('workspace.working')
+                : isDelete
+                  ? tr('workspace.deleteAction')
+                  : tr('workspace.save'),
+            ),
+          ),
+        ),
+      );
+    }
+
     function SessionGroupsSettings(props) {
       const tr = typeof props.t === 'function' ? props.t : translate;
       const [runningLight, setRunningLight] = React.useState(() => loadPrefs().runningLight === true);
@@ -4466,6 +4616,7 @@ window.__ModuleLoader__.load({
         scheduleCatalog,
         dataProviderStore,
         menuBridge,
+        contextMenusService,
         searchSessions,
         renderFactorySlot,
         useContextMenu,
@@ -4508,6 +4659,7 @@ window.__ModuleLoader__.load({
       const [editingSession, setEditingSession] = React.useState(null);
       const [menu, setMenu] = React.useState(null);
       const [deleteDialog, setDeleteDialog] = React.useState(null);
+      const [workspaceActionDialog, setWorkspaceActionDialog] = React.useState(null);
       const [viewMenu, setViewMenu] = React.useState(null);
       const [notice, setNotice] = React.useState(null);
       const [colorEditor, setColorEditor] = React.useState(null);
@@ -4657,6 +4809,120 @@ window.__ModuleLoader__.load({
         }
         return null;
       }, [list]);
+
+      // Opening a subagent makes the child Session the main view. Walk its
+      // parentId chain so the containing Session, group and Workspace keep their
+      // active indicators even when the subagent list is folded away.
+      const activeSessionChain = React.useMemo(() => {
+        const chain = new Set();
+        if (activePanelId !== null || currentSessionId === null) return chain;
+        let cursor = currentSessionId;
+        const seen = new Set();
+        while (typeof cursor === 'string' && cursor !== '' && !seen.has(cursor)) {
+          seen.add(cursor);
+          chain.add(cursor);
+          const row = list.byId?.[cursor];
+          cursor = row && row.origin === 'subagent' && typeof row.parentId === 'string' ? row.parentId : null;
+        }
+        return chain;
+      }, [activePanelId, currentSessionId, list.byId]);
+
+      /* The official browser owns workspace rename/delete dialogs, but grouped mode
+         displaces it. Resolve official menu labels and intercept those actions so
+         the plugin can render equivalent dialogs without changing the shared menu. */
+      React.useEffect(() => {
+        const service = contextMenusService;
+        if (!service || typeof window === 'undefined') return undefined;
+        let targetKey = null;
+        let resolution = null;
+        let unsubscribeResolution = null;
+        const labels = { delete: '', rename: '' };
+        const normalize = (text) => String(text || '').replace(/\s+/g, ' ').trim();
+        const actionLabel = (actions, id) => {
+          for (const action of actions ?? []) {
+            if (action.id === id) return normalize(action.label);
+            if (action.children) {
+              const child = actionLabel(action.children, id);
+              if (child) return child;
+            }
+          }
+          return '';
+        };
+        const applyLabels = () => {
+          const views = resolution && resolution.source
+            ? resolution.source.getSnapshot()
+            : [];
+          labels.delete = actionLabel(views, 'workspace.delete/delete');
+          labels.rename = actionLabel(views, 'workspace.rename/rename');
+        };
+        const disposeResolution = () => {
+          if (unsubscribeResolution) {
+            unsubscribeResolution();
+            unsubscribeResolution = null;
+          }
+          if (resolution) {
+            try { resolution.dispose(); } catch { /* menu already closed */ }
+            resolution = null;
+          }
+          labels.delete = '';
+          labels.rename = '';
+        };
+        const sync = () => {
+          const active = service.active ? service.active.getSnapshot() : null;
+          if (!active || active.kind !== 'workspace') {
+            targetKey = null;
+            disposeResolution();
+            return;
+          }
+          const value = active.value || {};
+          const key = `${value.workspaceId ?? ''}\u0000${value.displayTitle ?? ''}`;
+          if (key !== targetKey) {
+            targetKey = key;
+            disposeResolution();
+            try {
+              resolution = service.resolve(active);
+              unsubscribeResolution = resolution.source.subscribe(applyLabels);
+              applyLabels();
+            } catch {
+              disposeResolution();
+            }
+          } else {
+            applyLabels();
+          }
+        };
+        const onClick = (event) => {
+          const active = service.active ? service.active.getSnapshot() : null;
+          if (!active || active.kind !== 'workspace') return;
+          const rawTarget = event.target;
+          const button = rawTarget && typeof rawTarget.closest === 'function'
+            ? rawTarget.closest('button[role="menuitem"]')
+            : null;
+          if (!button || !button.closest('[data-context-menu]')) return;
+          const text = normalize(button.textContent);
+          if (!text) return;
+          const wantsDelete = labels.delete !== '' && text === labels.delete;
+          const wantsRename = labels.rename !== '' && text === labels.rename;
+          if (!wantsDelete && !wantsRename) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+          try { service.close(); } catch { /* ignore */ }
+          const value = active.value || {};
+          setWorkspaceActionDialog({
+            action: wantsDelete ? 'delete' : 'rename',
+            workspaceId: value.workspaceId,
+            displayTitle: value.displayTitle || '',
+          });
+        };
+        const unsubscribeActive = service.active.subscribe(sync);
+        window.addEventListener('click', onClick, true);
+        sync();
+        return () => {
+          window.removeEventListener('click', onClick, true);
+          unsubscribeActive();
+          disposeResolution();
+        };
+      }, [contextMenusService]);
 
       React.useEffect(() => {
         const onJump = () => {
@@ -6502,19 +6768,13 @@ window.__ModuleLoader__.load({
         });
       };
 
-      const handleDeleteWorkspace = async (workspace) => {
+      const handleDeleteWorkspace = (workspace) => {
         closeMenu();
-        const title = workspace.title || workspace.path || '';
-        try {
-          if (typeof window.confirm === 'function'
-            && !window.confirm(tr('workspace.deleteConfirm', { name: title }))) {
-            return;
-          }
-          await deleteWorkspace(workspace.workspaceId);
-          notify(tr('workspace.deleted'));
-        } catch (error) {
-          notify(tr('workspace.deleteFailed', { reason: errorMessage(error) }));
-        }
+        setWorkspaceActionDialog({
+          action: 'delete',
+          workspaceId: workspace.workspaceId,
+          displayTitle: workspace.title || workspace.path || '',
+        });
       };
 
       const chooseWorkspaceLayout = (mode) => {
@@ -7081,7 +7341,7 @@ window.__ModuleLoader__.load({
       };
 
       const renderSessionRow = (sessionId, workspaceId, groupId, options = {}) => {
-        const active = activePanelId === null && currentSessionId === sessionId;
+        const active = activeSessionChain.has(sessionId);
         const canDrag = options.canDrag !== undefined
           ? options.canDrag === true
           : Boolean(workspaceId) && !query
@@ -7155,7 +7415,7 @@ window.__ModuleLoader__.load({
         const label = subagentLabelOf(entry);
         const external = entry.mode === 'external';
         const status = subagentStatusFor(entry);
-        const active = activePanelId === null && currentSessionId === entry.id;
+        const active = activeSessionChain.has(entry.id);
         return h(
           'div',
           {
@@ -7239,9 +7499,8 @@ window.__ModuleLoader__.load({
             : null;
         const dragging = dragInfo?.kind === 'group' && dragInfo.groupId === group.id;
         const collapsed = group.collapsed && !query;
-        const selected = activePanelId === null
-          && currentSessionId !== null
-          && allMembers.includes(currentSessionId);
+        const selected = activeSessionChain.size > 0
+          && allMembers.some((sessionId) => activeSessionChain.has(sessionId));
         const collapsedStatuses = [];
         if (collapsed) {
           const buckets = new Map();
@@ -7328,9 +7587,8 @@ window.__ModuleLoader__.load({
           const collapsed = section.collapsed === true;
           const allIds = Array.isArray(section.ungroupedAll) ? section.ungroupedAll : section.ungrouped;
           const ungroupedOverflow = overflowFor('ungrouped:' + section.key, section.ungrouped);
-          const ungroupedActive = activePanelId === null
-            && currentSessionId !== null
-            && allIds.includes(currentSessionId);
+          const ungroupedActive = activeSessionChain.size > 0
+            && allIds.some((sessionId) => activeSessionChain.has(sessionId));
           const ungroupedSelected = collapsed && ungroupedActive;
           const collapsedStatuses = [];
           if (collapsed) {
@@ -7461,15 +7719,13 @@ window.__ModuleLoader__.load({
         const showUngroupBar = Boolean(dragInfo?.groupId)
           && dragInfo.workspaceId === workspace.workspaceId
           && hasGroups;
-        const workspaceActive = activePanelId === null
-          && currentSessionId !== null
-          && (workspace.sessionIds ?? []).includes(currentSessionId);
+        const workspaceActive = activeSessionChain.size > 0
+          && (workspace.sessionIds ?? []).some((sessionId) => activeSessionChain.has(sessionId));
         const workspaceSelected = workspaceTreeMode
           && depth > 0
           && collapsed
-          && activePanelId === null
-          && currentSessionId !== null
-          && collectWorkspaceSessionIds(workspace).includes(currentSessionId);
+          && activeSessionChain.size > 0
+          && collectWorkspaceSessionIds(workspace).some((sessionId) => activeSessionChain.has(sessionId));
         const workspaceMenuTarget = workspace.path
           ? { kind: 'workspace', value: { workspaceId: workspace.workspaceId, path: workspace.path, displayTitle: workspaceTitle(workspace) } }
           : undefined;
@@ -8242,6 +8498,20 @@ window.__ModuleLoader__.load({
         );
       };
 
+      const renderWorkspaceActionDialog = () => workspaceActionDialog
+        ? h(WorkspaceActionDialog, {
+            action: workspaceActionDialog.action,
+            workspaceId: workspaceActionDialog.workspaceId,
+            displayTitle: workspaceActionDialog.displayTitle,
+            workspaces,
+            tr,
+            onClose: () => setWorkspaceActionDialog(null),
+            renameWorkspace,
+            deleteWorkspace,
+            notify,
+          })
+        : null;
+
       const renderDeleteDialog = () => deleteDialog
         ? h(DeleteSessionDialog, {
             sessionId: deleteDialog.sessionId,
@@ -8435,6 +8705,7 @@ window.__ModuleLoader__.load({
           ),
         ),
         renderDeleteDialog(),
+        renderWorkspaceActionDialog(),
         renderHoverCard(),
         renderWorkspaceHoverCard(),
         renderMenu(),
@@ -8640,6 +8911,7 @@ window.__ModuleLoader__.load({
           scheduleCatalog,
           dataProviderStore,
           menuBridge,
+          contextMenusService: ctx.contextMenus,
           searchSessions,
           setGroupedMode: (next) => modeStore.set(next),
           openSession: (sessionId) => ctx.uiWorkspace.openSession(sessionId),
