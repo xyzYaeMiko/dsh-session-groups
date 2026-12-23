@@ -1,7 +1,6 @@
 {
-  "name": "dsh-session-groups",
+  "name": "@xyzyaemiko/dsh-session-groups",
   "version": "0.8.1",
-  "private": true,
   "type": "module",
   "description": "DSH Web/Desktop plugin: Edge-style session groups with workspace tree, single list, recursive sorting, dark-mode palettes, subagent browsing, session deletion, and an approval-gated agent organization tool. The data panel is an optional extension.",
   "exports": {
@@ -32,6 +31,11 @@
     }
   },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xyzYaeMiko/dsh-session-groups.git"
+  },
+  "homepage": "https://github.com/xyzYaeMiko/dsh-session-groups#readme",
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",
